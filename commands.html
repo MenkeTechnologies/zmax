@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "colibri";
             const default_dark_theme = "colibri";
-            window.path_to_searchindex_js = "searchindex-ead9c4b4.js";
+            window.path_to_searchindex_js = "searchindex-0b91bc74.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-0da97fe6.js"></script>
@@ -1049,6 +1049,9 @@
 <tr><td><code>:format</code>, <code>:fmt</code></td><td>Format the file using an external formatter or language server.</td></tr>
 <tr><td><code>:indent-style</code></td><td>Set the indentation style for editing. (‘t’ for tabs or 1-16 for number of spaces.)</td></tr>
 <tr><td><code>:line-ending</code></td><td>Set the document’s default line ending. Options: crlf, lf.</td></tr>
+<tr><td><code>:fix-line-separators</code></td><td>Drop the empty line after every line in files whose line separators are doubled, directories recursively; the current file by default (JetBrains Fix Line Separators).</td></tr>
+<tr><td><code>:remove-bom</code></td><td>Strip the UTF-8 byte-order mark from files on disk, directories recursively; the current file by default (JetBrains Remove BOM).</td></tr>
+<tr><td><code>:add-bom</code></td><td>Write a UTF-8 byte-order mark at the start of a file on disk; the current file by default (JetBrains Add BOM).</td></tr>
 <tr><td><code>:earlier</code>, <code>:ear</code></td><td>Jump back to an earlier point in edit history. Accepts a number of steps or a time span.</td></tr>
 <tr><td><code>:later</code>, <code>:lat</code></td><td>Jump to a later point in edit history. Accepts a number of steps or a time span.</td></tr>
 <tr><td><code>:NERDTree</code></td><td>Open the project tree, rooted at [dir], and move into it (NERDTree :NERDTree).</td></tr>
@@ -1090,7 +1093,12 @@
 <tr><td><code>:hunk-prev</code>, <code>:prev-hunk</code></td><td>Move the cursor to the previous git hunk.</td></tr>
 <tr><td><code>:conflict-ours</code>, <code>:diffget-ours</code>, <code>:conflict-keep-ours</code></td><td>Resolve the merge conflict at the cursor by keeping OUR side (HEAD).</td></tr>
 <tr><td><code>:conflict-theirs</code>, <code>:diffget-theirs</code>, <code>:conflict-keep-theirs</code></td><td>Resolve the merge conflict at the cursor by keeping THEIR side (incoming).</td></tr>
+<tr><td><code>:conflict-accept-yours</code></td><td>Take our version of the whole conflicted file and mark it resolved (JetBrains Accept Yours).</td></tr>
+<tr><td><code>:conflict-accept-theirs</code></td><td>Take their version of the whole conflicted file and mark it resolved (JetBrains Accept Theirs).</td></tr>
 <tr><td><code>:conflict-both</code>, <code>:conflict-keep-both</code></td><td>Resolve the merge conflict at the cursor by keeping BOTH sides.</td></tr>
+<tr><td><code>:coverage-import</code></td><td>Mark lines run and not run in the gutter from an LCOV tracefile (JetBrains Import Coverage).</td></tr>
+<tr><td><code>:coverage-html</code></td><td>Write the shown coverage report as HTML to <dir>/index.html (JetBrains Generate Coverage Report).</dir></td></tr>
+<tr><td><code>:export-html</code></td><td>Write the selection, or the whole buffer, as syntax-coloured HTML (JetBrains Export to HTML).</td></tr>
 <tr><td><code>:export-problems</code></td><td>Write every diagnostic to a file and open it (JetBrains Export to Text File).</td></tr>
 <tr><td><code>:export-test-results</code></td><td>Write the recorded test runs to a file and open it (JetBrains Export Test Results).</td></tr>
 <tr><td><code>:conflict-imports</code></td><td>Merge every conflict whose two sides are only import statements (JetBrains Resolve Conflicts in Import Statements).</td></tr>
@@ -1100,6 +1108,7 @@
 <tr><td><code>:theme-next</code></td><td>Switch to the next theme (alphabetical).</td></tr>
 <tr><td><code>:theme-prev</code></td><td>Switch to the previous theme (alphabetical).</td></tr>
 <tr><td><code>:run</code>, <code>:r!</code></td><td>Run a command in the IDE Run tool window (defaults to <code>cargo run</code>).</td></tr>
+<tr><td><code>:run-config-save</code></td><td>Make the active temporary run configuration, made by running a file, permanent (JetBrains Save Configuration).</td></tr>
 <tr><td><code>:search-project</code>, <code>:rg</code></td><td>Search the project (ripgrep) and show jumpable results in the Run console.</td></tr>
 <tr><td><code>:grep</code>, <code>:gr</code></td><td>Run ‘grepprg’, put the matches in the quickfix list and jump to the first (vim :grep).</td></tr>
 <tr><td><code>:grep!</code></td><td>Like :grep, but do not jump to the first match.</td></tr>
@@ -1483,6 +1492,9 @@
 <tr><td><code>:copy-patch</code>, <code>:patch-copy</code></td><td>Copy the working tree’s diff to the clipboard (JetBrains Copy as Patch to Clipboard).</td></tr>
 <tr><td><code>:apply-patch</code>, <code>:patch-apply</code></td><td>Apply the patch on the clipboard with git apply (JetBrains Apply Patch from Clipboard).</td></tr>
 <tr><td><code>:git-unstage</code>, <code>:unstage</code></td><td>Unstage the current buffer’s file (git reset HEAD).</td></tr>
+<tr><td><code>:git-pull</code></td><td>git pull from [remote [branch]] (default: the upstream) with JetBrains Pull’s options, then reload open buffers.</td></tr>
+<tr><td><code>:git-update-project</code></td><td>Update the branch from its upstream by merge (default), rebase or reset (JetBrains Update Project), then reload open buffers.</td></tr>
+<tr><td><code>:git-rollback-unstaged</code></td><td>Discard the current file’s unstaged changes, keeping what is staged (JetBrains staging area Rollback).</td></tr>
 <tr><td><code>:stash</code>, <code>:git-stash</code></td><td>git stash the working-tree changes (then reload open buffers).</td></tr>
 <tr><td><code>:stash-pop</code>, <code>:git-stash-pop</code></td><td>git stash pop the most recent stash (then reload open buffers).</td></tr>
 <tr><td><code>:update</code>, <code>:u</code></td><td>Write changes only if the file has been modified.</td></tr>
@@ -1677,6 +1689,14 @@
 <tr><td><code>:debug-eval</code></td><td>Evaluate expression in current debug context.</td></tr>
 <tr><td><code>:close</code>, <code>:clo</code></td><td>Close the current window (vim :close). Refuses to close the last window.</td></tr>
 <tr><td><code>:only</code>, <code>:on</code></td><td>Close all windows except the current one (vim :only).</td></tr>
+<tr><td><code>:layout</code></td><td>Put the IDE workbench into a layout saved with <code>:layout-save</code> and make it current; with no name, list the saved layouts (JetBrains Window</td></tr>
+<tr><td><code>:layout-save</code></td><td>Save the IDE workbench layout (drawer sizes, folds, bottom tabs, expanded folders) under NAME and make it current, or over the current layout with no NAME (JetBrains Save Current Layout as New / Save Changes in Current Layout).</td></tr>
+<tr><td><code>:layout-restore</code></td><td>Put the IDE workbench back into the current saved layout, or the factory layout before any save (JetBrains Restore Current Layout).</td></tr>
+<tr><td><code>:layout-delete</code></td><td>Forget a layout saved with <code>:layout-save</code>.</td></tr>
+<tr><td><code>:navbar-members</code></td><td>Show (<code>on</code>) or hide (<code>off</code>) the symbol around the cursor at the end of the IDE breadcrumb trail; with no argument, flip it (JetBrains Show Members in Navigation Bar).</td></tr>
+<tr><td><code>:md-list</code></td><td>Make the selected lines a markdown list: <code>bullet</code> (default), <code>numbered</code>, <code>checkbox</code>, or <code>none</code> to drop the markers; existing markers are replaced and nesting kept (JetBrains Create or Change List).</td></tr>
+<tr><td><code>:navbar-location</code></td><td>Place the IDE breadcrumb trail: <code>top</code> (the toolbar), <code>bottom</code> (the status bar, in place of the file path) or <code>hide</code>; with no argument, show the current placement (JetBrains Navigation Bar location).</td></tr>
+<tr><td><code>:split-chooser</code></td><td>Choose a window, or a side of one to split, with the arrow keys, then move (Enter) or copy (d) the current file there (JetBrains Open in Split with Chooser).</td></tr>
 <tr><td><code>:vsplit</code>, <code>:vs</code></td><td>Open the file in a vertical split.</td></tr>
 <tr><td><code>:vsplit-new</code>, <code>:vnew</code></td><td>Open a scratch buffer in a vertical split.</td></tr>
 <tr><td><code>:hsplit</code>, <code>:hs</code>, <code>:sp</code>, <code>:split</code></td><td>Open the file in a horizontal split.</td></tr>
@@ -1802,6 +1822,8 @@
 <tr><td><code>:cycle-spacing</code></td><td>Cycle the whitespace around the cursor: one space, then none, then restore.</td></tr>
 <tr><td><code>:tabify</code></td><td>Convert runs of spaces in the region to tabs at tab stops (emacs tabify).</td></tr>
 <tr><td><code>:untabify</code></td><td>Expand tabs in the region to spaces at the buffer tab width (emacs untabify).</td></tr>
+<tr><td><code>:indents-to-spaces</code></td><td>Rewrite the leading indentation of the selected lines, or of the whole buffer, as spaces.</td></tr>
+<tr><td><code>:indents-to-tabs</code></td><td>Rewrite the leading indentation of the selected lines, or of the whole buffer, as tabs.</td></tr>
 <tr><td><code>:delete-blank-lines</code></td><td>Collapse consecutive blank lines down to a single blank line.</td></tr>
 <tr><td><code>:uniquify-lines</code>, <code>:uniq</code></td><td>Delete duplicate lines, keeping the first occurrence.</td></tr>
 <tr><td><code>:reverse</code>, <code>:reverse-lines</code>, <code>:reverse-region</code>, <code>:tac</code></td><td>Reverse the order of the selected lines (or the whole buffer). Emacs reverse-region.</td></tr>
@@ -2466,8 +2488,14 @@
 <tr><td><code>toggle_breadcrumbs</code></td><td>Show or hide the toolbar breadcrumb trail (JetBrains Show Breadcrumbs)</td><td></td></tr>
 <tr><td><code>toggle_sticky_lines_for_language</code></td><td>Turn the sticky lines off, or back on, for the buffer’s language (JetBrains Disable Sticky Lines for Language)</td><td></td></tr>
 <tr><td><code>toggle_sticky_lines</code></td><td>Show or hide the pinned scope headers at the top of the window (JetBrains Show Sticky Lines)</td><td></td></tr>
+<tr><td><code>disable_sticky_lines</code></td><td>Hide the pinned scope headers; does nothing when they are already off (JetBrains Sticky Lines &gt; Disable)</td><td></td></tr>
 <tr><td><code>toggle_indent_guides</code></td><td>Toggle indentation guides (IntelliJ View &gt; Show Indent Guides)</td><td></td></tr>
 <tr><td><code>toggle_inlay_hints</code></td><td>Toggle display of LSP inlay hints (IntelliJ View &gt; Inlay Hints)</td><td></td></tr>
+<tr><td><code>toggle_parameter_hints</code></td><td>Show or hide the parameter-name inlay hints, leaving the other kinds (JetBrains Toggle Parameter Name Hints)</td><td></td></tr>
+<tr><td><code>toggle_code_vision</code></td><td>Show or hide the language servers’ code lenses (JetBrains Code Vision)</td><td></td></tr>
+<tr><td><code>code_vision_show_more</code></td><td>Pick and run a code lens on the cursor line (JetBrains Code Vision Show More)</td><td></td></tr>
+<tr><td><code>show_background_tasks</code></td><td>List the language servers’ running background tasks; picking one cancels it (JetBrains Show Processes)</td><td></td></tr>
+<tr><td><code>stop_background_tasks</code></td><td>Cancel every background task its language server lets be cancelled (JetBrains Stop Background Processes)</td><td></td></tr>
 <tr><td><code>toggle_auto_highlight</code></td><td>Toggle automatic symbol-under-cursor highlight (SPC t h a)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;tha</code>, select: <code>&lt;space&gt;tha</code></td></tr>
 <tr><td><code>toggle_syntax_highlighting</code></td><td>Toggle syntax highlighting for the current buffer (SPC t h s)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;ths</code>, select: <code>&lt;space&gt;ths</code></td></tr>
 <tr><td><code>toggle_diagnostics</code></td><td>Toggle diagnostics display / flycheck (SPC t s)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;ts</code>, select: <code>&lt;space&gt;ts</code></td></tr>
@@ -2533,6 +2561,7 @@
 <tr><td><code>toggle_ai_autocomplete</code></td><td>Toggle real-time AI ghost-text autocomplete (SPC a g)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;ag</code>, select: <code>&lt;space&gt;ag</code></td></tr>
 <tr><td><code>ghost_text_accept</code></td><td>Accept the AI ghost-text suggestion, else Tab (insert mode)</td><td><strong>spacemacs, vim</strong> — insert: <code>&lt;tab&gt;</code></td></tr>
 <tr><td><code>ghost_text_accept_word</code></td><td>Accept the next word of the AI ghost-text suggestion (partial accept)</td><td><strong>spacemacs, vim</strong> — insert: <code>&lt;A-right&gt;</code></td></tr>
+<tr><td><code>ghost_text_accept_line</code></td><td>Accept the AI ghost-text suggestion up to its next line break (JetBrains Insert Next Line of Inline Completion)</td><td></td></tr>
 <tr><td><code>ai_revert_agent</code></td><td>Revert the workspace to the last agent checkpoint (SPC a z)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;az</code>, select: <code>&lt;space&gt;az</code></td></tr>
 <tr><td><code>ai_fix</code></td><td>AI-fix the diagnostic(s) on the current line (SPC a F)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;aF</code>, select: <code>&lt;space&gt;aF</code></td></tr>
 <tr><td><code>describe_diagnostics_checker</code></td><td>Describe the buffer’s checkers/language servers (SPC e h)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;eh</code>, select: <code>&lt;space&gt;eh</code></td></tr>
@@ -2619,6 +2648,7 @@
 <tr><td><code>select_line_above</code></td><td>Select current line, if already selected, extend or shrink line above based on the anchor</td><td></td></tr>
 <tr><td><code>select_line_below</code></td><td>Select current line, if already selected, extend or shrink line below based on the anchor</td><td></td></tr>
 <tr><td><code>extend_to_line_bounds</code></td><td>Extend selection to line bounds</td><td><strong>helix, kakoune</strong> — normal: <code>X</code>, select: <code>X</code></td></tr>
+<tr><td><code>select_line_at_caret</code></td><td>Select the whole line each cursor is on, dropping the rest of the selection (JetBrains Select Single Line at Caret)</td><td></td></tr>
 <tr><td><code>extend_chars_right_vim</code></td><td>Extend count graphemes right, line-bounded (dl/cl/yl)</td><td></td></tr>
 <tr><td><code>extend_chars_left_vim</code></td><td>Extend count graphemes left, line-bounded (dh/ch/yh)</td><td></td></tr>
 <tr><td><code>extend_line_below_linewise</code></td><td>Extend whole lines down for a linewise operator (dj/cj/yj)</td><td></td></tr>
@@ -2930,6 +2960,8 @@
 <tr><td><code>toggle_bookmarks_autoscroll_from_source</code></td><td>Make the Bookmarks tool window select the bookmark under the cursor (JetBrains Always Select Opened Element)</td><td></td></tr>
 <tr><td><code>toggle_bookmarks_autoscroll_to_source</code></td><td>Open bookmarks as the Bookmarks tool window selection moves (JetBrains Navigate with Single Click)</td><td></td></tr>
 <tr><td><code>toggle_bookmarks_preview_tab</code></td><td>Open bookmarks from the views in one reused buffer (JetBrains Enable Preview Tab)</td><td></td></tr>
+<tr><td><code>keep_preview_tab</code></td><td>Make the preview buffer an ordinary one, so the next preview opens beside it (JetBrains Keep Tab Open)</td><td></td></tr>
+<tr><td><code>project_tree_toggle_preview_tab</code></td><td>Open files from the project tree in one reused buffer until edited (JetBrains Enable Preview Tab)</td><td></td></tr>
 <tr><td><code>bookmark_edit_description</code></td><td>Set the description of the line’s bookmark (JetBrains Edit Bookmark Description)</td><td></td></tr>
 <tr><td><code>bookmark_move_up</code></td><td>Move the line’s bookmark up its list (JetBrains Move Up in Bookmarks)</td><td></td></tr>
 <tr><td><code>bookmark_move_down</code></td><td>Move the line’s bookmark down its list (JetBrains Move Down in Bookmarks)</td><td></td></tr>
@@ -3125,6 +3157,7 @@
 <tr><td><code>git_diff</code></td><td>Open side-by-side diff vs HEAD</td><td><strong>spacemacs</strong> — normal: <code>&lt;C-x&gt;v=</code>, <code>&lt;space&gt;g=</code>, <code>&lt;space&gt;Dfv</code>, <code>&lt;space&gt;gfd</code>, select: <code>&lt;C-x&gt;v=</code>, <code>&lt;space&gt;g=</code>, <code>&lt;space&gt;Dfv</code>, <code>&lt;space&gt;gfd</code>, insert: <code>&lt;C-x&gt;v=</code><br><strong>hybrid</strong> — normal: <code>&lt;C-x&gt;v=</code>, <code>&lt;space&gt;g=</code>, <code>&lt;space&gt;Dfv</code>, <code>&lt;space&gt;gfd</code>, select: <code>&lt;C-x&gt;v=</code>, <code>&lt;space&gt;g=</code>, <code>&lt;space&gt;Dfv</code>, <code>&lt;space&gt;gfd</code></td></tr>
 <tr><td><code>resolve_conflicts</code></td><td>Resolve merge conflicts (3-way)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;gm</code>, <code>&lt;space&gt;gcr</code>, select: <code>&lt;space&gt;gm</code>, <code>&lt;space&gt;gcr</code></td></tr>
 <tr><td><code>git_status</code></td><td>Magit status</td><td><strong>spacemacs</strong> — normal: <code>&lt;C-x&gt;vd</code>, <code>&lt;space&gt;gs</code>, <code>&lt;space&gt;pv</code>, select: <code>&lt;C-x&gt;vd</code>, <code>&lt;space&gt;gs</code>, <code>&lt;space&gt;pv</code>, insert: <code>&lt;C-x&gt;vd</code><br><strong>hybrid</strong> — normal: <code>&lt;C-x&gt;vd</code>, <code>&lt;space&gt;gs</code>, <code>&lt;space&gt;pv</code>, select: <code>&lt;C-x&gt;vd</code>, <code>&lt;space&gt;gs</code>, <code>&lt;space&gt;pv</code></td></tr>
+<tr><td><code>git_status_select_file</code></td><td>Open the git status buffer at the current file</td><td></td></tr>
 <tr><td><code>github_browser</code></td><td>GitHub browser (CI runs, PRs, issues, releases)</td><td></td></tr>
 <tr><td><code>github_create_gist</code></td><td>Create a secret gist of the selection or buffer and yank its URL (JetBrains Create Gist)</td><td></td></tr>
 <tr><td><code>github_create_pull_request</code></td><td>Open a pull request from the current branch (JetBrains Create Pull Request)</td><td></td></tr>
@@ -3132,6 +3165,9 @@
 <tr><td><code>github_copy_branch_pr_url</code></td><td>Yank the URL of the current branch’s pull request (JetBrains Copy Pull Request URL)</td><td></td></tr>
 <tr><td><code>github_show_pull_request</code></td><td>Show a pull request’s details by number (JetBrains Github.PullRequest.Show)</td><td></td></tr>
 <tr><td><code>github_submit_review</code></td><td>Approve, comment on or request changes to the current branch’s pull request (JetBrains Github.PullRequest.Review.Submit)</td><td></td></tr>
+<tr><td><code>github_next_review_comment</code></td><td>Jump to the next review comment on the current branch’s pull request (JetBrains CodeReview.NextComment)</td><td></td></tr>
+<tr><td><code>github_previous_review_comment</code></td><td>Jump to the previous review comment on the current branch’s pull request (JetBrains CodeReview.PreviousComment)</td><td></td></tr>
+<tr><td><code>github_delete_merged_branch</code></td><td>Delete the current branch on GitHub once its pull request is merged (JetBrains Delete Merged Branch)</td><td></td></tr>
 <tr><td><code>github_share</code></td><td>Create a GitHub repository for the project and push to it (JetBrains Share Project on GitHub)</td><td></td></tr>
 <tr><td><code>github_sync_fork</code></td><td>Rebase the current branch onto the fork’s parent (JetBrains Sync Fork)</td><td></td></tr>
 <tr><td><code>git_push</code></td><td>Push the current branch to its remote (SPC g P)</td><td><strong>spacemacs</strong> — normal: <code>&lt;C-x&gt;vP</code>, <code>&lt;space&gt;gP</code>, select: <code>&lt;C-x&gt;vP</code>, <code>&lt;space&gt;gP</code>, insert: <code>&lt;C-x&gt;vP</code><br><strong>hybrid</strong> — normal: <code>&lt;C-x&gt;vP</code>, <code>&lt;space&gt;gP</code>, select: <code>&lt;C-x&gt;vP</code>, <code>&lt;space&gt;gP</code></td></tr>
@@ -3156,12 +3192,16 @@
 <tr><td><code>git_merge_branch</code></td><td>Merge a picked branch into the current one (JetBrains Merge)</td><td></td></tr>
 <tr><td><code>git_rebase_onto</code></td><td>Rebase the current branch onto a picked one (JetBrains Rebase)</td><td></td></tr>
 <tr><td><code>git_checkout_and_update</code></td><td>Check out a picked branch and fast-forward it from upstream (JetBrains Checkout and Update)</td><td></td></tr>
+<tr><td><code>git_update_force_pushed</code></td><td>Rebase the current branch onto a force-pushed upstream, replaying only local commits (JetBrains Update Force-Pushed Branch)</td><td></td></tr>
+<tr><td><code>git_recent_branches</code></td><td>Pick a recently checked-out branch to check out (JetBrains Show Recent Branches)</td><td></td></tr>
 <tr><td><code>git_rename_branch</code></td><td>Rename a picked local branch (JetBrains Git.Rename.Local.Branch)</td><td></td></tr>
 <tr><td><code>git_reset_head</code></td><td>Reset HEAD to a commit, soft, mixed, hard or keep (JetBrains Reset HEAD)</td><td></td></tr>
 <tr><td><code>git_push_tag</code></td><td>Push a picked tag to the current branch’s remote (JetBrains Git.Tag.Push)</td><td></td></tr>
 <tr><td><code>git_stash_apply_picked</code></td><td>Apply a picked stash (JetBrains stash Apply)</td><td></td></tr>
 <tr><td><code>git_stash_drop_picked</code></td><td>Drop a picked stash (JetBrains stash Drop)</td><td></td></tr>
 <tr><td><code>git_unstash_as_branch</code></td><td>Pop a picked stash onto a new branch (JetBrains Unstash)</td><td></td></tr>
+<tr><td><code>git_unstash</code></td><td>Pick a stash, then pop or apply it, with or without its index, or onto a new branch (JetBrains Unstash Changes)</td><td></td></tr>
+<tr><td><code>git_stash_pop_picked</code></td><td>Pop a picked stash (JetBrains stash Pop)</td><td></td></tr>
 <tr><td><code>git_stash_file</code></td><td>Stash the changes to this file only (JetBrains Git.Stage.Stash.Files)</td><td></td></tr>
 <tr><td><code>git_worktree_add</code></td><td>Create a linked worktree at a path, on a new branch or at HEAD (JetBrains New Worktree)</td><td></td></tr>
 <tr><td><code>git_worktree_remove</code></td><td>Remove a picked linked worktree (JetBrains worktree Delete)</td><td></td></tr>
@@ -3174,11 +3214,13 @@
 <tr><td><code>git_show_staged</code></td><td>Show this file as the index holds it (JetBrains Show Staged Version)</td><td></td></tr>
 <tr><td><code>git_fixup_commit</code></td><td>Commit the staged changes as a fixup! of a picked commit (JetBrains Fixup)</td><td></td></tr>
 <tr><td><code>git_squash_into_commit</code></td><td>Commit the staged changes as a squash! of a picked commit (JetBrains Squash Into)</td><td></td></tr>
-<tr><td><code>git_drop_commit</code></td><td>Remove a picked commit from the branch (JetBrains Drop Commits)</td><td></td></tr>
+<tr><td><code>git_drop_commit</code></td><td>Remove the picked commits from the branch (JetBrains Drop Commits)</td><td></td></tr>
 <tr><td><code>git_reword_commit</code></td><td>Change the message of a picked commit (JetBrains Edit Commit Message)</td><td></td></tr>
 <tr><td><code>git_branch_at_commit</code></td><td>Create a branch at a picked commit and switch to it (JetBrains New Branch)</td><td></td></tr>
 <tr><td><code>git_reset_to_commit</code></td><td>Reset the current branch to a picked commit (JetBrains Reset Current Branch to Here)</td><td></td></tr>
-<tr><td><code>git_revert_commit</code></td><td>Commit the inverse of a picked commit (JetBrains Revert Commit)</td><td></td></tr>
+<tr><td><code>git_revert_commit</code></td><td>Commit the inverse of each picked commit, newest first (JetBrains Revert Commit)</td><td></td></tr>
+<tr><td><code>git_checkout_revision</code></td><td>Check out a picked commit, detaching HEAD (JetBrains Checkout Revision)</td><td></td></tr>
+<tr><td><code>git_tag_commit</code></td><td>Tag a picked commit (JetBrains New Tag)</td><td></td></tr>
 <tr><td><code>git_push_up_to_commit</code></td><td>Push the current branch only up to a picked commit (JetBrains Push All up to Here)</td><td></td></tr>
 <tr><td><code>git_stash_list</code></td><td>The stashes; picking one shows its patch (JetBrains Show Git Stash)</td><td></td></tr>
 <tr><td><code>git_manage_remotes</code></td><td>Add a remote, change a remote’s URL, or remove it (JetBrains Manage Remotes)</td><td></td></tr>
@@ -3300,6 +3342,7 @@
 <tr><td><code>vim_goto_column</code></td><td>Goto screen column [count] (vim bar motion)</td><td><strong>spacemacs, hybrid, vim</strong> — normal: <code>|</code></td></tr>
 <tr><td><code>goto_next_buffer</code></td><td>Goto next buffer</td><td><strong>spacemacs, hybrid</strong> — normal: <code>]b</code>, <code>&lt;space&gt;bn</code>, <code>&lt;space&gt;b.n</code>, <code>&lt;C-x&gt;&lt;right&gt;</code>, select: <code>&lt;space&gt;bn</code>, <code>&lt;space&gt;b.n</code>, <code>&lt;C-x&gt;&lt;right&gt;</code>, insert: <code>&lt;C-x&gt;&lt;right&gt;</code><br><strong>vim</strong> — normal: <code>]b</code><br><strong>helix, kakoune</strong> — normal: <code>gn</code>, select: <code>gn</code><br><strong>emacs</strong> — normal: <code>&lt;C-x&gt;&lt;right&gt;</code>, insert: <code>&lt;C-x&gt;&lt;right&gt;</code><br><strong>cua</strong> — normal: <code>&lt;C-x&gt;&lt;right&gt;</code>, select: <code>&lt;C-X&gt;&lt;right&gt;</code>, insert: <code>&lt;C-x&gt;&lt;right&gt;</code><br><strong>micro</strong> — normal: <code>&lt;A-.&gt;</code>, insert: <code>&lt;A-.&gt;</code></td></tr>
 <tr><td><code>goto_previous_buffer</code></td><td>Goto previous buffer</td><td><strong>spacemacs, hybrid</strong> — normal: <code>[b</code>, <code>&lt;space&gt;bp</code>, <code>&lt;space&gt;b.N</code>, <code>&lt;space&gt;b.p</code>, <code>&lt;C-x&gt;&lt;left&gt;</code>, select: <code>&lt;space&gt;bp</code>, <code>&lt;space&gt;b.N</code>, <code>&lt;space&gt;b.p</code>, <code>&lt;C-x&gt;&lt;left&gt;</code>, insert: <code>&lt;C-x&gt;&lt;left&gt;</code><br><strong>vim</strong> — normal: <code>[b</code><br><strong>helix, kakoune</strong> — normal: <code>gp</code>, select: <code>gp</code><br><strong>emacs</strong> — normal: <code>&lt;C-x&gt;&lt;left&gt;</code>, insert: <code>&lt;C-x&gt;&lt;left&gt;</code><br><strong>cua</strong> — normal: <code>&lt;C-x&gt;&lt;left&gt;</code>, select: <code>&lt;C-X&gt;&lt;left&gt;</code>, insert: <code>&lt;C-x&gt;&lt;left&gt;</code><br><strong>micro</strong> — normal: <code>&lt;A-,&gt;</code>, insert: <code>&lt;A-,&gt;</code></td></tr>
+<tr><td><code>goto_buffer_tab</code></td><td>Goto the count-th buffer in buffer-line order (JetBrains Go to Tab N)</td><td></td></tr>
 <tr><td><code>goto_line_end_newline</code></td><td>Goto newline at line end</td><td><strong>spacemacs, vim, helix, kakoune</strong> — insert: <code>&lt;end&gt;</code></td></tr>
 <tr><td><code>goto_first_nonwhitespace</code></td><td>Goto first non-blank in line</td><td><strong>spacemacs</strong> — normal: <code>^</code>, <code>&lt;A-m&gt;</code><br><strong>hybrid</strong> — normal: <code>^</code>, <code>&lt;A-m&gt;</code>, insert: <code>&lt;A-m&gt;</code><br><strong>vim</strong> — normal: <code>^</code><br><strong>helix, kakoune</strong> — normal: <code>gs</code>, select: <code>gs</code><br><strong>emacs, cua, micro, nano</strong> — normal: <code>&lt;A-m&gt;</code>, insert: <code>&lt;A-m&gt;</code></td></tr>
 <tr><td><code>trim_selections</code></td><td>Trim whitespace from selections</td><td><strong>helix, kakoune</strong> — normal: <code>_</code>, select: <code>_</code></td></tr>
@@ -3602,6 +3645,8 @@
 <tr><td><code>vsplit</code></td><td>Vertical right split</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;C-w&gt;/</code>, <code>&lt;C-w&gt;2</code>, <code>&lt;C-w&gt;V</code>, <code>&lt;C-w&gt;v</code>, <code>&lt;C-x&gt;3</code>, <code>&lt;C-w&gt;./</code>, <code>&lt;C-w&gt;.V</code>, <code>&lt;C-w&gt;.v</code>, <code>&lt;C-w&gt;[/</code>, <code>&lt;C-w&gt;[V</code>, <code>&lt;C-w&gt;[v</code>, <code>&lt;C-w&gt;{/</code>, <code>&lt;C-w&gt;{V</code>, <code>&lt;C-w&gt;{v</code>, <code>&lt;space&gt;w/</code>, <code>&lt;space&gt;w2</code>, <code>&lt;space&gt;wV</code>, <code>&lt;space&gt;wv</code>, <code>&lt;C-w&gt;&lt;C-v&gt;</code>, <code>&lt;space&gt;w./</code>, <code>&lt;space&gt;w.V</code>, <code>&lt;space&gt;w.v</code>, <code>&lt;space&gt;w[/</code>, <code>&lt;space&gt;w[V</code>, <code>&lt;space&gt;w[v</code>, <code>&lt;space&gt;w{/</code>, <code>&lt;space&gt;w{V</code>, <code>&lt;space&gt;w{v</code>, <code>&lt;space&gt;w&lt;C-v&gt;</code>, <code>&lt;space&gt;u&lt;space&gt;w2</code>, select: <code>&lt;C-x&gt;3</code>, <code>&lt;space&gt;w/</code>, <code>&lt;space&gt;w2</code>, <code>&lt;space&gt;wV</code>, <code>&lt;space&gt;wv</code>, <code>&lt;space&gt;w./</code>, <code>&lt;space&gt;w.V</code>, <code>&lt;space&gt;w.v</code>, <code>&lt;space&gt;w[/</code>, <code>&lt;space&gt;w[V</code>, <code>&lt;space&gt;w[v</code>, <code>&lt;space&gt;w{/</code>, <code>&lt;space&gt;w{V</code>, <code>&lt;space&gt;w{v</code>, <code>&lt;space&gt;w&lt;C-v&gt;</code>, <code>&lt;space&gt;u&lt;space&gt;w2</code>, insert: <code>&lt;C-x&gt;3</code><br><strong>vim</strong> — normal: <code>&lt;C-w&gt;/</code>, <code>&lt;C-w&gt;2</code>, <code>&lt;C-w&gt;V</code>, <code>&lt;C-w&gt;v</code>, <code>&lt;C-w&gt;./</code>, <code>&lt;C-w&gt;.V</code>, <code>&lt;C-w&gt;.v</code>, <code>&lt;C-w&gt;[/</code>, <code>&lt;C-w&gt;[V</code>, <code>&lt;C-w&gt;[v</code>, <code>&lt;C-w&gt;{/</code>, <code>&lt;C-w&gt;{V</code>, <code>&lt;C-w&gt;{v</code>, <code>&lt;C-w&gt;&lt;C-v&gt;</code><br><strong>helix</strong> — normal: <code>&lt;C-w&gt;v</code>, <code>&lt;space&gt;wv</code>, <code>&lt;C-w&gt;&lt;C-v&gt;</code>, <code>&lt;space&gt;w&lt;C-v&gt;</code>, select: <code>&lt;C-w&gt;v</code>, <code>&lt;space&gt;wv</code>, <code>&lt;C-w&gt;&lt;C-v&gt;</code>, <code>&lt;space&gt;w&lt;C-v&gt;</code><br><strong>kakoune</strong> — normal: <code>&lt;C-w&gt;v</code>, <code>&lt;C-w&gt;&lt;C-v&gt;</code>, select: <code>&lt;C-w&gt;v</code>, <code>&lt;C-w&gt;&lt;C-v&gt;</code><br><strong>emacs</strong> — normal: <code>&lt;C-x&gt;3</code>, insert: <code>&lt;C-x&gt;3</code><br><strong>cua</strong> — normal: <code>&lt;C-x&gt;3</code>, select: <code>&lt;C-X&gt;3</code>, insert: <code>&lt;C-x&gt;3</code></td></tr>
 <tr><td><code>split_right_and_move</code></td><td>Split right and move this buffer into it, leaving the old group behind (JetBrains Split and Move Right)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;C-w&gt;.t</code>, <code>&lt;C-w&gt;[t</code>, <code>&lt;C-w&gt;{t</code>, <code>&lt;space&gt;w.t</code>, <code>&lt;space&gt;w[t</code>, <code>&lt;space&gt;w{t</code>, select: <code>&lt;space&gt;w.t</code>, <code>&lt;space&gt;w[t</code>, <code>&lt;space&gt;w{t</code><br><strong>vim</strong> — normal: <code>&lt;C-w&gt;.t</code>, <code>&lt;C-w&gt;[t</code>, <code>&lt;C-w&gt;{t</code></td></tr>
 <tr><td><code>split_down_and_move</code></td><td>Split down and move this buffer into it, leaving the old group behind (JetBrains Split and Move Down)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;C-w&gt;.T</code>, <code>&lt;C-w&gt;[T</code>, <code>&lt;C-w&gt;{T</code>, <code>&lt;space&gt;w.T</code>, <code>&lt;space&gt;w[T</code>, <code>&lt;space&gt;w{T</code>, select: <code>&lt;space&gt;w.T</code>, <code>&lt;space&gt;w[T</code>, <code>&lt;space&gt;w{T</code><br><strong>vim</strong> — normal: <code>&lt;C-w&gt;.T</code>, <code>&lt;C-w&gt;[T</code>, <code>&lt;C-w&gt;{T</code></td></tr>
+<tr><td><code>split_left_and_move</code></td><td>Split left and move this buffer into it, leaving the old group behind (JetBrains Split Left)</td><td></td></tr>
+<tr><td><code>split_up_and_move</code></td><td>Split up and move this buffer into it, leaving the old group behind (JetBrains Split Top)</td><td></td></tr>
 <tr><td><code>vsplit_new</code></td><td>Vertical right split scratch buffer</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;bNh</code>, <code>&lt;space&gt;bNl</code>, select: <code>&lt;space&gt;bNh</code>, <code>&lt;space&gt;bNl</code><br><strong>helix</strong> — normal: <code>&lt;C-w&gt;nv</code>, <code>&lt;space&gt;wnv</code>, <code>&lt;C-w&gt;n&lt;C-v&gt;</code>, <code>&lt;space&gt;wn&lt;C-v&gt;</code>, select: <code>&lt;C-w&gt;nv</code>, <code>&lt;space&gt;wnv</code>, <code>&lt;C-w&gt;n&lt;C-v&gt;</code>, <code>&lt;space&gt;wn&lt;C-v&gt;</code><br><strong>kakoune</strong> — normal: <code>&lt;C-w&gt;nv</code>, <code>&lt;C-w&gt;n&lt;C-v&gt;</code>, select: <code>&lt;C-w&gt;nv</code>, <code>&lt;C-w&gt;n&lt;C-v&gt;</code></td></tr>
 <tr><td><code>wclose</code></td><td>Close window</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;C-w&gt;D</code>, <code>&lt;C-w&gt;c</code>, <code>&lt;C-w&gt;q</code>, <code>&lt;C-x&gt;0</code>, <code>&lt;C-w&gt;.d</code>, <code>&lt;C-w&gt;[d</code>, <code>&lt;C-w&gt;{d</code>, <code>&lt;space&gt;cd</code>, <code>&lt;space&gt;wD</code>, <code>&lt;space&gt;wd</code>, <code>&lt;space&gt;wq</code>, <code>&lt;C-w&gt;&lt;C-d&gt;</code>, <code>&lt;C-w&gt;&lt;C-q&gt;</code>, <code>&lt;space&gt;w.d</code>, <code>&lt;space&gt;w[d</code>, <code>&lt;space&gt;w{d</code>, <code>&lt;space&gt;w&lt;C-d&gt;</code>, <code>&lt;space&gt;w&lt;C-q&gt;</code>, <code>&lt;space&gt;u&lt;space&gt;wd</code>, select: <code>&lt;C-x&gt;0</code>, <code>&lt;space&gt;cd</code>, <code>&lt;space&gt;wD</code>, <code>&lt;space&gt;wd</code>, <code>&lt;space&gt;wq</code>, <code>&lt;space&gt;w.d</code>, <code>&lt;space&gt;w[d</code>, <code>&lt;space&gt;w{d</code>, <code>&lt;space&gt;w&lt;C-d&gt;</code>, <code>&lt;space&gt;w&lt;C-q&gt;</code>, <code>&lt;space&gt;u&lt;space&gt;wd</code>, insert: <code>&lt;C-x&gt;0</code><br><strong>vim</strong> — normal: <code>&lt;C-w&gt;D</code>, <code>&lt;C-w&gt;c</code>, <code>&lt;C-w&gt;q</code>, <code>&lt;C-w&gt;.d</code>, <code>&lt;C-w&gt;[d</code>, <code>&lt;C-w&gt;{d</code>, <code>&lt;C-w&gt;&lt;C-d&gt;</code>, <code>&lt;C-w&gt;&lt;C-q&gt;</code><br><strong>helix</strong> — normal: <code>&lt;C-w&gt;q</code>, <code>&lt;space&gt;wq</code>, <code>&lt;C-w&gt;&lt;C-q&gt;</code>, <code>&lt;space&gt;w&lt;C-q&gt;</code>, select: <code>&lt;C-w&gt;q</code>, <code>&lt;space&gt;wq</code>, <code>&lt;C-w&gt;&lt;C-q&gt;</code>, <code>&lt;space&gt;w&lt;C-q&gt;</code><br><strong>kakoune</strong> — normal: <code>&lt;C-w&gt;q</code>, <code>&lt;C-w&gt;&lt;C-q&gt;</code>, select: <code>&lt;C-w&gt;q</code>, <code>&lt;C-w&gt;&lt;C-q&gt;</code><br><strong>emacs</strong> — normal: <code>&lt;C-x&gt;0</code>, insert: <code>&lt;C-x&gt;0</code><br><strong>cua</strong> — normal: <code>&lt;C-x&gt;0</code>, select: <code>&lt;C-X&gt;0</code>, insert: <code>&lt;C-x&gt;0</code></td></tr>
 <tr><td><code>wonly</code></td><td>Close windows except current</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;C-w&gt;1</code>, <code>&lt;C-w&gt;_</code>, <code>&lt;C-w&gt;m</code>, <code>&lt;C-w&gt;o</code>, <code>&lt;C-x&gt;1</code>, <code>&lt;C-w&gt;.D</code>, <code>&lt;C-w&gt;._</code>, <code>&lt;C-w&gt;.m</code>, <code>&lt;C-w&gt;[D</code>, <code>&lt;C-w&gt;[_</code>, <code>&lt;C-w&gt;[m</code>, <code>&lt;C-w&gt;|</code>, <code>&lt;C-w&gt;{D</code>, <code>&lt;C-w&gt;{_</code>, <code>&lt;C-w&gt;{m</code>, <code>&lt;C-w&gt;.|</code>, <code>&lt;C-w&gt;[|</code>, <code>&lt;C-w&gt;{|</code>, <code>&lt;space&gt;w1</code>, <code>&lt;space&gt;w_</code>, <code>&lt;space&gt;wm</code>, <code>&lt;space&gt;wo</code>, <code>&lt;C-w&gt;&lt;C-_&gt;</code>, <code>&lt;C-w&gt;&lt;C-o&gt;</code>, <code>&lt;space&gt;w.D</code>, <code>&lt;space&gt;w._</code>, <code>&lt;space&gt;w.m</code>, <code>&lt;space&gt;w[D</code>, <code>&lt;space&gt;w[_</code>, <code>&lt;space&gt;w[m</code>, <code>&lt;space&gt;w|</code>, <code>&lt;space&gt;w{D</code>, <code>&lt;space&gt;w{_</code>, <code>&lt;space&gt;w{m</code>, <code>&lt;space&gt;w.|</code>, <code>&lt;space&gt;w[|</code>, <code>&lt;space&gt;w{|</code>, <code>&lt;space&gt;w&lt;C-o&gt;</code>, <code>&lt;space&gt;u&lt;space&gt;w1</code>, select: <code>&lt;C-x&gt;1</code>, <code>&lt;space&gt;w1</code>, <code>&lt;space&gt;w_</code>, <code>&lt;space&gt;wm</code>, <code>&lt;space&gt;wo</code>, <code>&lt;space&gt;w.D</code>, <code>&lt;space&gt;w._</code>, <code>&lt;space&gt;w.m</code>, <code>&lt;space&gt;w[D</code>, <code>&lt;space&gt;w[_</code>, <code>&lt;space&gt;w[m</code>, <code>&lt;space&gt;w|</code>, <code>&lt;space&gt;w{D</code>, <code>&lt;space&gt;w{_</code>, <code>&lt;space&gt;w{m</code>, <code>&lt;space&gt;w.|</code>, <code>&lt;space&gt;w[|</code>, <code>&lt;space&gt;w{|</code>, <code>&lt;space&gt;w&lt;C-o&gt;</code>, <code>&lt;space&gt;u&lt;space&gt;w1</code>, insert: <code>&lt;C-x&gt;1</code><br><strong>vim</strong> — normal: <code>&lt;C-w&gt;1</code>, <code>&lt;C-w&gt;_</code>, <code>&lt;C-w&gt;m</code>, <code>&lt;C-w&gt;o</code>, <code>&lt;C-w&gt;.D</code>, <code>&lt;C-w&gt;._</code>, <code>&lt;C-w&gt;.m</code>, <code>&lt;C-w&gt;[D</code>, <code>&lt;C-w&gt;[_</code>, <code>&lt;C-w&gt;[m</code>, <code>&lt;C-w&gt;|</code>, <code>&lt;C-w&gt;{D</code>, <code>&lt;C-w&gt;{_</code>, <code>&lt;C-w&gt;{m</code>, <code>&lt;C-w&gt;.|</code>, <code>&lt;C-w&gt;[|</code>, <code>&lt;C-w&gt;{|</code>, <code>&lt;C-w&gt;&lt;C-_&gt;</code>, <code>&lt;C-w&gt;&lt;C-o&gt;</code><br><strong>helix</strong> — normal: <code>&lt;C-w&gt;o</code>, <code>&lt;space&gt;wo</code>, <code>&lt;C-w&gt;&lt;C-o&gt;</code>, <code>&lt;space&gt;w&lt;C-o&gt;</code>, select: <code>&lt;C-w&gt;o</code>, <code>&lt;space&gt;wo</code>, <code>&lt;C-w&gt;&lt;C-o&gt;</code>, <code>&lt;space&gt;w&lt;C-o&gt;</code><br><strong>kakoune</strong> — normal: <code>&lt;C-w&gt;o</code>, <code>&lt;C-w&gt;&lt;C-o&gt;</code>, select: <code>&lt;C-w&gt;o</code>, <code>&lt;C-w&gt;&lt;C-o&gt;</code><br><strong>emacs</strong> — normal: <code>&lt;C-x&gt;1</code>, insert: <code>&lt;C-x&gt;1</code><br><strong>cua</strong> — normal: <code>&lt;C-x&gt;1</code>, select: <code>&lt;C-X&gt;1</code>, insert: <code>&lt;C-x&gt;1</code></td></tr>
@@ -3609,6 +3654,8 @@
 <tr><td><code>insert_register</code></td><td>Insert register</td><td><strong>spacemacs, vim, helix, kakoune</strong> — insert: <code>&lt;C-r&gt;</code></td></tr>
 <tr><td><code>view_register</code></td><td>Show a register’s contents (emacs view-register, C-x r v)</td><td></td></tr>
 <tr><td><code>not_modified</code></td><td>Mark the buffer unmodified without saving (emacs not-modified, M-~)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;A-~&gt;</code></td></tr>
+<tr><td><code>mark_buffer_dirty</code></td><td>Mark the buffer modified without changing its text (JetBrains Mark File Dirty)</td><td></td></tr>
+<tr><td><code>reformat_commit_message</code></td><td>Blank line after the subject, body wrapped at 72 columns (JetBrains Reformat Commit Message)</td><td></td></tr>
 <tr><td><code>insert_char_by_code</code></td><td>Insert a character by Unicode code point (emacs insert-char, C-x 8 RET)</td><td></td></tr>
 <tr><td><code>backward_delete_char_untabify</code></td><td>Delete backward, expanding a tab into spaces first (emacs backward-delete-char-untabify)</td><td></td></tr>
 <tr><td><code>insert_last_inserted_text</code></td><td>Insert the previously inserted text (vim i_CTRL-A)</td><td><strong>spacemacs, vim</strong> — insert: <code>&lt;C-a&gt;</code></td></tr>
@@ -3643,6 +3690,8 @@
 <tr><td><code>scroll_column_left</code></td><td>Scroll view left one column (zh)</td><td><strong>spacemacs, hybrid, vim</strong> — normal: <code>zh</code>, <code>z&lt;left&gt;</code>, select: <code>zh</code>, <code>z&lt;left&gt;</code></td></tr>
 <tr><td><code>scroll_column_right</code></td><td>Scroll view right one column (zl)</td><td><strong>spacemacs, hybrid, vim</strong> — normal: <code>zl</code>, <code>z&lt;right&gt;</code>, select: <code>zl</code>, <code>z&lt;right&gt;</code></td></tr>
 <tr><td><code>scroll_half_column_left</code></td><td>Scroll view left half a screen (zH)</td><td><strong>spacemacs</strong> — normal: <code>zH</code>, <code>&lt;C-x&gt;&lt;gt&gt;</code>, select: <code>zH</code>, <code>&lt;C-x&gt;&lt;gt&gt;</code>, insert: <code>&lt;C-x&gt;&lt;gt&gt;</code><br><strong>hybrid</strong> — normal: <code>zH</code>, <code>&lt;C-x&gt;&lt;gt&gt;</code>, select: <code>zH</code>, <code>&lt;C-x&gt;&lt;gt&gt;</code><br><strong>vim</strong> — normal: <code>zH</code>, select: <code>zH</code></td></tr>
+<tr><td><code>scroll_page_column_right</code></td><td>Scroll view right a full window width (JetBrains Scroll Page Right)</td><td></td></tr>
+<tr><td><code>scroll_page_column_left</code></td><td>Scroll view left a full window width (JetBrains Scroll Page Left)</td><td></td></tr>
 <tr><td><code>scroll_half_column_right</code></td><td>Scroll view right half a screen (zL)</td><td><strong>spacemacs</strong> — normal: <code>zL</code>, <code>&lt;C-x&gt;&lt;lt&gt;</code>, select: <code>zL</code>, <code>&lt;C-x&gt;&lt;lt&gt;</code>, insert: <code>&lt;C-x&gt;&lt;lt&gt;</code><br><strong>hybrid</strong> — normal: <code>zL</code>, <code>&lt;C-x&gt;&lt;lt&gt;</code>, select: <code>zL</code>, <code>&lt;C-x&gt;&lt;lt&gt;</code><br><strong>vim</strong> — normal: <code>zL</code>, select: <code>zL</code></td></tr>
 <tr><td><code>scroll_cursor_to_left_edge</code></td><td>Scroll so the cursor sits at the left edge (zs)</td><td><strong>spacemacs, hybrid, vim</strong> — normal: <code>zs</code>, select: <code>zs</code></td></tr>
 <tr><td><code>scroll_cursor_to_right_edge</code></td><td>Scroll so the cursor sits at the right edge (ze)</td><td><strong>spacemacs, hybrid, vim</strong> — normal: <code>ze</code>, select: <code>ze</code></td></tr>
@@ -3795,9 +3844,11 @@
 <tr><td><code>git_blame_line</code></td><td>Show git blame for the current line (g b)</td><td><strong>spacemacs</strong> — normal: <code>&lt;C-x&gt;vg</code>, <code>&lt;space&gt;gM</code>, <code>&lt;space&gt;gb</code>, select: <code>&lt;C-x&gt;vg</code>, <code>&lt;space&gt;gM</code>, <code>&lt;space&gt;gb</code>, insert: <code>&lt;C-x&gt;vg</code><br><strong>hybrid</strong> — normal: <code>&lt;C-x&gt;vg</code>, <code>&lt;space&gt;gM</code>, <code>&lt;space&gt;gb</code>, select: <code>&lt;C-x&gt;vg</code>, <code>&lt;space&gt;gM</code>, <code>&lt;space&gt;gb</code></td></tr>
 <tr><td><code>copy_branch_name</code></td><td>Yank the current git branch name to the clipboard (JetBrains Copy Branch Name)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;gYb</code>, select: <code>&lt;space&gt;gYb</code></td></tr>
 <tr><td><code>copy_revision_number</code></td><td>Yank the commit that last touched this line to the clipboard (JetBrains Copy Revision Number)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;gYr</code>, select: <code>&lt;space&gt;gYr</code></td></tr>
+<tr><td><code>select_in_git_log</code></td><td>Open the git log with the commit that last touched this line selected (JetBrains Select in Git Log)</td><td></td></tr>
 <tr><td><code>toggle_inline_blame</code></td><td>Toggle GitLens-style inline blame on the current line</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;gI</code>, select: <code>&lt;space&gt;gI</code></td></tr>
 <tr><td><code>toggle_blame_annotate</code></td><td>Toggle the git-blame annotate gutter column (SPC g B)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;gB</code>, select: <code>&lt;space&gt;gB</code></td></tr>
 <tr><td><code>git_branch_picker</code></td><td>Pick a git branch and check it out</td><td></td></tr>
+<tr><td><code>git_branches_toggle_tags</code></td><td>Toggle tags in the git branch picker (JetBrains Show Tags)</td><td></td></tr>
 <tr><td><code>preferences</code></td><td>Open the unified Preferences window</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;,</code>, select: <code>&lt;space&gt;,</code></td></tr>
 <tr><td><code>set_selective_display</code></td><td>Hide lines indented past the prefix-arg column; no arg turns it off (emacs set-selective-display, C-x $)</td><td><strong>spacemacs</strong> — normal: <code>&lt;C-x&gt;$</code>, select: <code>&lt;C-x&gt;$</code>, insert: <code>&lt;C-x&gt;$</code><br><strong>hybrid</strong> — normal: <code>&lt;C-x&gt;$</code>, select: <code>&lt;C-x&gt;$</code></td></tr>
 <tr><td><code>global_whitespace_toggle_options</code></td><td>Toggle rendering of whitespace characters (emacs global-whitespace-toggle-options)</td><td></td></tr>
@@ -3860,6 +3911,7 @@
 <tr><td><code>validate_xml</code></td><td>Check the XML file is well formed and valid against its DTD (JetBrains Validate)</td><td></td></tr>
 <tr><td><code>stop_run</code></td><td>Stop the process the Run tool window is running (JetBrains Stop, Ctrl F2)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;px</code>, select: <code>&lt;space&gt;px</code></td></tr>
 <tr><td><code>clear_run_output</code></td><td>Clear the Run tool window output</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;Rl</code>, <code>&lt;space&gt;Rx</code>, <code>&lt;space&gt;ck</code>, select: <code>&lt;space&gt;Rl</code>, <code>&lt;space&gt;Rx</code>, <code>&lt;space&gt;ck</code></td></tr>
+<tr><td><code>pause_run_output</code></td><td>Pause or resume the Run tool window output display (JetBrains Pause Output)</td><td></td></tr>
 <tr><td><code>open_log_file</code></td><td>Open zmax’s own log file (JetBrains Show Log)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;hL</code>, select: <code>&lt;space&gt;hL</code></td></tr>
 <tr><td><code>global_search_masked</code></td><td>Search the project, restricted to a file glob (JetBrains Find in Path file mask)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;sm</code>, select: <code>&lt;space&gt;sm</code></td></tr>
 <tr><td><code>global_search_in_scope</code></td><td>Search the project inside a saved named scope (JetBrains scopes)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;sM</code>, select: <code>&lt;space&gt;sM</code></td></tr>
@@ -3881,6 +3933,8 @@
 <tr><td><code>sort_tree_by_time_newest</code></td><td>Order the project tree by modification time, newest first (JetBrains Sort by Modification Time)</td><td></td></tr>
 <tr><td><code>compare_directories_view</code></td><td>Compare two directory trees file by file and synchronize them (JetBrains Compare Directories)</td><td></td></tr>
 <tr><td><code>blank_diff_window</code></td><td>Two empty buffers side by side, diffed as you type or paste (JetBrains Open Blank Diff Window)</td><td></td></tr>
+<tr><td><code>diff_focus_opposite_pane</code></td><td>Move focus to the other side of a live diff (JetBrains Focus Opposite Pane)</td><td></td></tr>
+<tr><td><code>diff_focus_opposite_pane_and_scroll</code></td><td>Move to the other side of a live diff, onto the matching line (JetBrains Focus Opposite Pane and Scroll)</td><td></td></tr>
 <tr><td><code>blank_diff_toggle_three_side</code></td><td>Add a third side to the blank diff window, or take it away (JetBrains Toggle Three-Side Mode)</td><td></td></tr>
 <tr><td><code>blank_diff_open_blank</code></td><td>Empty this side of the blank diff window (JetBrains Open Blank Editor)</td><td></td></tr>
 <tr><td><code>blank_diff_open_file</code></td><td>Show a file on this side of the blank diff window (JetBrains Open File)</td><td></td></tr>
@@ -3888,6 +3942,17 @@
 <tr><td><code>documentation_back</code></td><td>Show the previous lookup in the Documentation tool window (JetBrains Back)</td><td></td></tr>
 <tr><td><code>documentation_forward</code></td><td>Show the next lookup in the Documentation tool window (JetBrains Forward)</td><td></td></tr>
 <tr><td><code>documentation_keep_tab</code></td><td>Keep the shown documentation; the next lookup opens another tab (JetBrains Keep This Documentation)</td><td></td></tr>
+<tr><td><code>documentation_close_other_tabs</code></td><td>Close every Documentation tool window tab but the shown one (JetBrains Close Other Tabs)</td><td></td></tr>
+<tr><td><code>documentation_close_all_tabs</code></td><td>Close every Documentation tool window tab (JetBrains Close All Tabs)</td><td></td></tr>
+<tr><td><code>markdown_preview_side_by_side</code></td><td>Show a live rendered preview of this Markdown buffer beside it (JetBrains Editor and Preview, Vertical Split)</td><td></td></tr>
+<tr><td><code>markdown_preview_stacked</code></td><td>Show a live rendered preview of this Markdown buffer below it (JetBrains Horizontal Split)</td><td></td></tr>
+<tr><td><code>toggle_markdown_sync_scroll</code></td><td>Keep Markdown previews scrolled with their source (JetBrains Sync Scroll)</td><td></td></tr>
+<tr><td><code>markdown_preview_only</code></td><td>Show this Markdown buffer’s live rendered preview in its place (JetBrains Preview Only)</td><td></td></tr>
+<tr><td><code>markdown_editor_only</code></td><td>Show a Markdown preview’s buffer in its place again (JetBrains Editor Only)</td><td></td></tr>
+<tr><td><code>add_custom_wrap</code></td><td>Break the visual line at each cursor without changing the text (JetBrains Add Custom Wrap)</td><td></td></tr>
+<tr><td><code>remove_custom_wraps_at_caret</code></td><td>Remove the custom wraps on each cursor’s line (JetBrains Remove Custom Wraps At Caret)</td><td></td></tr>
+<tr><td><code>tool_window_next_group</code></td><td>Focus the next bottom drawer column (JetBrains Go to Next Splitter)</td><td></td></tr>
+<tr><td><code>tool_window_prev_group</code></td><td>Focus the previous bottom drawer column (JetBrains Go to Previous Splitter)</td><td></td></tr>
 <tr><td><code>documentation_jump_to_source</code></td><td>Go to the declaration of the symbol the documentation shows (JetBrains Jump to Source)</td><td></td></tr>
 <tr><td><code>toggle_documentation_popup_first</code></td><td>Show Quick Documentation in the popup, or in the Documentation tool window (JetBrains Show Documentation Popup First)</td><td></td></tr>
 <tr><td><code>toggle_documentation_auto_update</code></td><td>Make the Documentation tool window follow the caret (JetBrains Auto-Update from Source)</td><td></td></tr>
@@ -3902,7 +3967,7 @@
 <tr><td><code>problems_jump_to_source</code></td><td>Select the diagnostic chosen in the Problems panel (JetBrains Jump to Source)</td><td></td></tr>
 <tr><td><code>problems_quick_fixes</code></td><td>Code actions for the diagnostic chosen in the Problems panel (JetBrains Show Quick Fixes)</td><td></td></tr>
 <tr><td><code>toggle_search_preview</code></td><td>Move to the match while typing a search, or only on Enter (JetBrains Scroll to Results During Typing)</td><td></td></tr>
-<tr><td><code>toggle_popup_hints</code></td><td>Turn signature-help popups on or off (JetBrains Toggle Popup Hints)</td><td></td></tr>
+<tr><td><code>toggle_popup_hints</code></td><td>Turn signature-help popups on or off for this file (JetBrains Toggle Popup Hints)</td><td></td></tr>
 <tr><td><code>zen_mode</code></td><td>Distraction Free and full screen together (JetBrains Toggle Zen Mode)</td><td></td></tr>
 <tr><td><code>change_view_mode</code></td><td>Pick a view mode: distraction free, zen, full screen, focus (JetBrains View Mode)</td><td></td></tr>
 <tr><td><code>keymap_to_csv</code></td><td>Export every key binding as mode,keys,command CSV (JetBrains Export Keymap to CSV)</td><td></td></tr>
@@ -3918,6 +3983,8 @@
 <tr><td><code>toggle_minimap</code></td><td>Show or hide the workbench minimap (JetBrains Show Minimap)</td><td></td></tr>
 <tr><td><code>enable_minimap</code></td><td>Show the workbench minimap (JetBrains EnableMinimap)</td><td></td></tr>
 <tr><td><code>disable_minimap</code></td><td>Hide the workbench minimap (JetBrains DisableMinimap)</td><td></td></tr>
+<tr><td><code>move_minimap</code></td><td>Move the workbench minimap to the other side of the editor (JetBrains Move Minimap)</td><td></td></tr>
+<tr><td><code>toggle_minimap_scale_mode</code></td><td>Switch the workbench minimap between fitting the whole document and one line per row (JetBrains Fit to Document)</td><td></td></tr>
 <tr><td><code>project_tree_collapse_all</code></td><td>Collapse every directory in the project tree (JetBrains Collapse All)</td><td></td></tr>
 <tr><td><code>project_tree_expand_all</code></td><td>Expand every directory in the project tree (JetBrains Expand All)</td><td></td></tr>
 <tr><td><code>project_tree_expand_node</code></td><td>Expand the selected project tree directory (JetBrains Expand)</td><td></td></tr>
@@ -3947,17 +4014,36 @@
 <tr><td><code>focus_structure</code></td><td>Focus the structure/symbol outline panel</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;Wo</code>, <code>&lt;space&gt;Ws</code>, select: <code>&lt;space&gt;Wo</code>, <code>&lt;space&gt;Ws</code></td></tr>
 <tr><td><code>toggle_group_problems</code></td><td>Group the Problems panel by the checker that reported each diagnostic (JetBrains Group by Inspection)</td><td></td></tr>
 <tr><td><code>toggle_compact_directories</code></td><td>Draw single-child directory chains as one row (JetBrains Compact Directories)</td><td></td></tr>
+<tr><td><code>run_send_input</code></td><td>Type a line into the running Run console process’s input</td><td></td></tr>
+<tr><td><code>run_send_eof</code></td><td>Close the running Run console process’s input so it reads end of file (JetBrains Send EOF)</td><td></td></tr>
+<tr><td><code>toggle_essential_highlighting</code></td><td>Show only errors while a buffer has unsaved edits, every diagnostic once saved (JetBrains Essential Highlighting)</td><td></td></tr>
+<tr><td><code>toggle_preview_soft_wrap</code></td><td>Soft-wrap long lines in the picker’s file preview, or stop (JetBrains Use Soft Wraps in Preview Editors)</td><td></td></tr>
+<tr><td><code>project_tree_rename</code></td><td>Rename the project tree’s selected file or directory, open buffers following it (JetBrains tree Start Editing)</td><td></td></tr>
+<tr><td><code>close_other_projects</code></td><td>Close the buffers of files outside this project, modified ones left open (JetBrains Close Other Projects)</td><td></td></tr>
+<tr><td><code>project_copy_path</code></td><td>Copy a known project’s path to the clipboard (JetBrains Copy Path on a recent project)</td><td></td></tr>
+<tr><td><code>project_tree_exclude</code></td><td>Keep the project tree’s selected directory out of the file picker and project search (JetBrains Mark Directory as Excluded)</td><td></td></tr>
+<tr><td><code>project_tree_unexclude</code></td><td>Return the project tree’s selected excluded directory to the file picker and project search (JetBrains Unmark as Excluded)</td><td></td></tr>
+<tr><td><code>toggle_file_nesting</code></td><td>Show generated and lock files under the files they belong to in the project tree (JetBrains File Nesting)</td><td></td></tr>
 <tr><td><code>toggle_sort_by_type</code></td><td>Order the project tree’s files by extension (JetBrains Sort by Type)</td><td></td></tr>
 <tr><td><code>toggle_file_details</code></td><td>Show or hide file sizes in the project tree (JetBrains File Details)</td><td></td></tr>
 <tr><td><code>restore_default_layout</code></td><td>Put the workbench drawers back to their default layout (JetBrains Restore Default Layout)</td><td></td></tr>
 <tr><td><code>hide_side_windows</code></td><td>Fold the workbench’s left column away (JetBrains Hide Side Tool Windows)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;WS</code>, select: <code>&lt;space&gt;WS</code></td></tr>
 <tr><td><code>hide_bottom_windows</code></td><td>Fold the workbench’s bottom drawer away (JetBrains Hide Bottom Tool Windows)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;WB</code>, select: <code>&lt;space&gt;WB</code></td></tr>
 <tr><td><code>hide_active_tool_window</code></td><td>Return focus to the editor, hiding the active tool window (JetBrains Shift-Esc)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;Wq</code>, select: <code>&lt;space&gt;Wq</code></td></tr>
+<tr><td><code>show_hidden_tabs</code></td><td>Pick among the buffers scrolled off the bufferline (JetBrains Show Hidden Tabs)</td><td></td></tr>
+<tr><td><code>coverage_hide</code></td><td>Take the coverage marks out of the gutter (JetBrains Hide Coverage)</td><td></td></tr>
+<tr><td><code>show_tool_window_tabs</code></td><td>Pick a tab of the active bottom tool window (JetBrains Show Content)</td><td></td></tr>
+<tr><td><code>coverage_switch</code></td><td>Pick an imported coverage report to show (JetBrains Show Coverage Data)</td><td></td></tr>
+<tr><td><code>focus_editor</code></td><td>Return focus to the editor, leaving tool windows open (JetBrains Focus Editor)</td><td></td></tr>
 <tr><td><code>jump_to_last_tool_window</code></td><td>Toggle focus between the editor and the last tool window (JetBrains F12)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;W&lt;tab&gt;</code>, select: <code>&lt;space&gt;W&lt;tab&gt;</code></td></tr>
 <tr><td><code>stretch_tool_window_left</code></td><td>Narrow the workbench’s left drawer (JetBrains Stretch to Left)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;W&lt;left&gt;</code>, select: <code>&lt;space&gt;W&lt;left&gt;</code></td></tr>
 <tr><td><code>stretch_tool_window_right</code></td><td>Widen the workbench’s left drawer (JetBrains Stretch to Right)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;W&lt;right&gt;</code>, select: <code>&lt;space&gt;W&lt;right&gt;</code></td></tr>
 <tr><td><code>stretch_tool_window_up</code></td><td>Grow the workbench’s bottom drawer (JetBrains Stretch to Top)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;W&lt;up&gt;</code>, select: <code>&lt;space&gt;W&lt;up&gt;</code></td></tr>
 <tr><td><code>stretch_tool_window_down</code></td><td>Shrink the workbench’s bottom drawer (JetBrains Stretch to Bottom)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;W&lt;down&gt;</code>, select: <code>&lt;space&gt;W&lt;down&gt;</code></td></tr>
+<tr><td><code>increment_tool_window_width</code></td><td>Widen the active tool window: the left drawer, or the focused bottom-drawer column (JetBrains Increment Width)</td><td></td></tr>
+<tr><td><code>decrement_tool_window_width</code></td><td>Narrow the active tool window: the left drawer, or the focused bottom-drawer column (JetBrains Decrement Width)</td><td></td></tr>
+<tr><td><code>increment_tool_window_height</code></td><td>Make the active tool window taller: the bottom drawer, or the project tree or tag list at the other’s expense (JetBrains Increment Height)</td><td></td></tr>
+<tr><td><code>decrement_tool_window_height</code></td><td>Make the active tool window shorter: the bottom drawer, or the project tree or tag list in the other’s favour (JetBrains Decrement Height)</td><td></td></tr>
 <tr><td><code>recent_changes_picker</code></td><td>Files this project changed most recently, newest first (JetBrains Recent Changes)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;jC</code>, select: <code>&lt;space&gt;jC</code></td></tr>
 <tr><td><code>focus_bookmarks</code></td><td>Focus the Bookmarks tool window (pinned files; JetBrains Bookmarks)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;Wb</code>, select: <code>&lt;space&gt;Wb</code></td></tr>
 <tr><td><code>focus_marks_panel</code></td><td>Focus the Marks tool window</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;Wk</code>, select: <code>&lt;space&gt;Wk</code></td></tr>
@@ -4033,7 +4119,8 @@
 <tr><td><code>fold_enable_on</code></td><td>Set ‘foldenable’: folds back to ‘foldlevel’ (vim zN)</td><td><strong>spacemacs, hybrid, vim</strong> — normal: <code>zN</code></td></tr>
 <tr><td><code>fold_more</code></td><td>Fold more: close one more level of nested folds (zm)</td><td><strong>spacemacs, hybrid, vim</strong> — normal: <code>zm</code></td></tr>
 <tr><td><code>fold_less</code></td><td>Fold less: open one more level of nested folds (zr)</td><td><strong>spacemacs, hybrid, vim</strong> — normal: <code>zr</code></td></tr>
-<tr><td><code>fold_to_level</code></td><td>Set foldlevel to the count outright (JetBrains Expand to Level N)</td><td></td></tr>
+<tr><td><code>fold_to_level</code></td><td>Set foldlevel to the count outright (JetBrains Expand All to Level N)</td><td></td></tr>
+<tr><td><code>fold_block_to_level</code></td><td>Open the fold at the cursor to the count’s depth, closing deeper folds (JetBrains Expand to Level N)</td><td></td></tr>
 <tr><td><code>goto_next_problem_file</code></td><td>Go to the next open buffer that has diagnostics (JetBrains Select Next Problem File)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;b]</code>, select: <code>&lt;space&gt;b]</code></td></tr>
 <tr><td><code>goto_prev_problem_file</code></td><td>Go to the previous open buffer that has diagnostics (JetBrains Select Previous Problem File)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;b[</code>, select: <code>&lt;space&gt;b[</code></td></tr>
 <tr><td><code>fix_doc_comment</code></td><td>Write the doc comment for the definition at the cursor (JetBrains Fix Doc Comment)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;co</code>, select: <code>&lt;space&gt;co</code></td></tr>
@@ -4577,6 +4664,7 @@
 <tr><td><code>execute_extended_command_for_buffer</code></td><td>Run a command declared by this buffer’s major mode (emacs execute-extended-command-for-buffer, M-X)</td><td><strong>spacemacs</strong> — normal: <code>&lt;A-X&gt;</code><br><strong>hybrid</strong> — normal: <code>&lt;A-X&gt;</code>, insert: <code>&lt;A-X&gt;</code><br><strong>emacs, cua, micro, nano</strong> — insert: <code>&lt;A-X&gt;</code></td></tr>
 <tr><td><code>search_everywhere</code></td><td>Search Everywhere: choose Files/Symbols/Text/Actions/Buffers (JetBrains)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;sE</code>, select: <code>&lt;space&gt;sE</code></td></tr>
 <tr><td><code>recent_files_switcher</code></td><td>Recent Files switcher: tool windows + recent files (SPC b r)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;br</code>, select: <code>&lt;space&gt;br</code></td></tr>
+<tr><td><code>recent_changed_files</code></td><td>Recent Files switcher showing changed files only (JetBrains Recently Changed Files)</td><td></td></tr>
 <tr><td><code>recentf_mode</code></td><td>Toggle recording of opened files in the recent-files list (emacs recentf-mode)</td><td></td></tr>
 <tr><td><code>recentf_save_list</code></td><td>Write the recent-files list to its store file (emacs recentf-save-list)</td><td></td></tr>
 <tr><td><code>recentf_edit_list</code></td><td>Edit the recent-files list: mark entries and delete them (emacs recentf-edit-list)</td><td></td></tr>
@@ -4759,6 +4847,7 @@
 <tr><td><code>build_project</code></td><td>Build the project with its own build tool (JetBrains Build Project, Ctrl F9)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;pB</code>, select: <code>&lt;space&gt;pB</code></td></tr>
 <tr><td><code>rebuild_project</code></td><td>Clean and build the project (JetBrains Rebuild, Ctrl Shift F9)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;pC</code>, select: <code>&lt;space&gt;pC</code></td></tr>
 <tr><td><code>new_file_in_directory</code></td><td>Create a file next to the current one and open it (JetBrains New in This Directory)</td><td><strong>spacemacs, hybrid</strong> — normal: <code>&lt;space&gt;fn</code>, select: <code>&lt;space&gt;fn</code></td></tr>
+<tr><td><code>project_tree_new_file</code></td><td>Create a file in the directory selected in the project tree and open it (JetBrains New File)</td><td></td></tr>
 <tr><td><code>find_sibling_file</code></td><td>Open a sibling of this file: header/source, test/impl, style/template (emacs find-sibling-file, JetBrains Related File)</td><td></td></tr>
 <tr><td><code>navigation_bar</code></td><td>Jump to an enclosing function/class from the breadcrumb trail (JetBrains Navigation Bar)</td><td></td></tr>
 <tr><td><code>select_in</code></td><td>Select this file in another view: project tree, dired, terminal (JetBrains Select In)</td><td></td></tr>
@@ -4964,8 +5053,15 @@
 <tr><td><code>terminal_close_session</code></td><td>End the terminal’s shell and close its panel (JetBrains Close Session)</td><td></td></tr>
 <tr><td><code>terminal_paste</code></td><td>Paste the clipboard into the terminal (JetBrains Paste)</td><td></td></tr>
 <tr><td><code>terminal_paste_selection</code></td><td>Paste the primary selection into the terminal (JetBrains Paste From Selection Clipboard)</td><td></td></tr>
+<tr><td><code>terminal_paste_from_history</code></td><td>Pick a kill-ring entry and paste it into the terminal (JetBrains Paste from History)</td><td></td></tr>
 <tr><td><code>open_in_terminal</code></td><td>Open a terminal in this file’s directory (JetBrains Open in Terminal)</td><td></td></tr>
 <tr><td><code>terminal_new_predefined_session</code></td><td>Open a terminal on a shell picked from /etc/shells (JetBrains New Predefined Session)</td><td></td></tr>
+<tr><td><code>terminal_rename_session</code></td><td>Name the terminal session in its title bar (JetBrains Rename Session)</td><td></td></tr>
+<tr><td><code>terminal_copy_all</code></td><td>Copy the terminal’s scrollback and screen to the clipboard in one step</td><td></td></tr>
+<tr><td><code>terminal_select_all</code></td><td>Select the terminal’s whole scrollback and screen (JetBrains Terminal Select All)</td><td></td></tr>
+<tr><td><code>terminal_copy_selection</code></td><td>Copy the text selected in the terminal to the clipboard (JetBrains Terminal Copy Selected Text)</td><td></td></tr>
+<tr><td><code>terminal_block_selection</code></td><td>Switch the terminal selection between text and the rectangle between its ends, as an Alt-drag selects (JetBrains Terminal Rectangular Selection)</td><td></td></tr>
+<tr><td><code>terminal_find</code></td><td>Scroll the terminal back to the previous line containing a prompted text (JetBrains Find in the terminal)</td><td></td></tr>
 <tr><td><code>terminal_search_history</code></td><td>Type a command picked from the shell history at the terminal prompt (JetBrains Search in Command History)</td><td></td></tr>
 <tr><td><code>switch_to_completions</code></td><td>Move into the list of completions (emacs switch-to-completions)</td><td></td></tr>
 <tr><td><code>previous_matching_history_element</code></td><td>Read a regexp, then recall the newest older history entry matching it (emacs previous-matching-history-element)</td><td></td></tr>
@@ -5122,6 +5218,8 @@
 <tr><td><code>mouse_buffer_menu</code></td><td>The buffer menu, from the mouse (emacs mouse-buffer-menu)</td><td><strong>spacemacs, hybrid, vim</strong> — normal: <code>&lt;C-F10&gt;</code></td></tr>
 <tr><td><code>browse_url_at_mouse</code></td><td>Open the URL under the mouse in a browser (emacs browse-url-at-mouse)</td><td></td></tr>
 <tr><td><code>mouse_start_secondary</code></td><td>Anchor the secondary selection at the click (emacs mouse-start-secondary)</td><td></td></tr>
+<tr><td><code>mouse_add_or_remove_caret</code></td><td>Add a caret at the click, or remove the one there (JetBrains Add or Remove Caret)</td><td></td></tr>
+<tr><td><code>mouse_drag_rectangle</code></td><td>Select the rectangle the mouse is dragged over (JetBrains Rectangular Selection on Mouse Drag)</td><td></td></tr>
 <tr><td><code>mouse_set_secondary</code></td><td>Set the secondary selection from the anchor to the click (emacs mouse-set-secondary)</td><td></td></tr>
 <tr><td><code>mouse_yank_secondary</code></td><td>Insert the secondary selection at the click (emacs mouse-yank-secondary)</td><td></td></tr>
 <tr><td><code>mouse_secondary_save_then_kill</code></td><td>Copy the secondary selection; again to kill it (emacs mouse-secondary-save-then-kill)</td><td></td></tr>

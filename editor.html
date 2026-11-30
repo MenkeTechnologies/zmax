@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "colibri";
             const default_dark_theme = "colibri";
-            window.path_to_searchindex_js = "searchindex-ead9c4b4.js";
+            window.path_to_searchindex_js = "searchindex-0b91bc74.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-0da97fe6.js"></script>
@@ -266,6 +266,8 @@
 <tr><td><code>popup-border</code></td><td>Draw border around <code>popup</code>, <code>menu</code>, <code>all</code>, or <code>none</code></td><td><code>"none"</code></td></tr>
 <tr><td><code>indent-heuristic</code></td><td>How the indentation for a newly inserted line is computed: <code>simple</code> just copies the indentation level from the previous line, <code>tree-sitter</code> computes the indentation based on the syntax tree and <code>hybrid</code> combines both approaches. If the chosen heuristic is not available, a different one will be used as a fallback (the fallback order being <code>hybrid</code> -&gt; <code>tree-sitter</code> -&gt; <code>simple</code>).</td><td><code>"hybrid"</code></td></tr>
 <tr><td><code>jump-label-alphabet</code></td><td>The characters that are used to generate two character jump labels. Characters at the start of the alphabet are used first.</td><td><code>"abcdefghijklmnopqrstuvwxyz"</code></td></tr>
+<tr><td><code>preview-soft-wrap</code></td><td>Whether the picker’s file preview soft-wraps long lines; unset, it wraps as the previewed document would (JetBrains Use soft wraps in preview editors, <code>toggle_preview_soft_wrap</code>)</td><td>unset</td></tr>
+<tr><td><code>essential-highlighting</code></td><td>While a buffer has unsaved edits, show only its error diagnostics; every diagnostic comes back when it is saved (JetBrains Essential highlighting, <code>toggle_essential_highlighting</code>)</td><td><code>false</code></td></tr>
 <tr><td><code>end-of-line-diagnostics</code></td><td>Minimum severity of diagnostics to render at the end of the line. Set to <code>disable</code> to disable entirely. Refer to the setting about <code>inline-diagnostics</code> for more details</td><td><code>"hint"</code></td></tr>
 <tr><td><code>clipboard-provider</code></td><td>Which API to use for clipboard interaction. One of <code>pasteboard</code> (MacOS), <code>wayland</code>, <code>x-clip</code>, <code>x-sel</code>, <code>win32-yank</code>, <code>termux</code>, <code>tmux</code>, <code>windows</code>, <code>termcode</code>, <code>none</code>, or a custom command set.</td><td>Platform and environment specific.</td></tr>
 <tr><td><code>editor-config</code></td><td>Whether to read settings from <a href="https://editorconfig.org">EditorConfig</a> files</td><td><code>true</code></td></tr>
@@ -388,6 +390,8 @@ workspace-diagnostics = ["warning", "error"]
 <tr><td><code>auto-signature-help</code></td><td>Enable automatic popup of signature help (parameter hints)</td><td><code>true</code></td></tr>
 <tr><td><code>auto-document-highlight</code></td><td>Automatically highlight symbol references at the cursor</td><td><code>false</code></td></tr>
 <tr><td><code>display-inlay-hints</code></td><td>Display inlay hints<sup class="footnote-reference" id="fr-2-1"><a href="#footnote-2">3</a></sup></td><td><code>false</code></td></tr>
+<tr><td><code>display-parameter-hints</code></td><td>With inlay hints on, also show the ones the server marks as parameter names (<code>toggle_parameter_hints</code> flips it)</td><td><code>true</code></td></tr>
+<tr><td><code>display-code-lens</code></td><td>Show the servers’ code lenses (“N references”, “Run”) at the end of their lines, styled <code>ui.virtual.code-lens</code> (else <code>ui.virtual.inlay-hint</code>); <code>toggle_code_vision</code> flips it and <code>code_vision_show_more</code> runs one on the cursor line</td><td><code>false</code></td></tr>
 <tr><td><code>inlay-hints-length-limit</code></td><td>Maximum displayed length (non-zero number) of inlay hints</td><td>Unset by default</td></tr>
 <tr><td><code>display-color-swatches</code></td><td>Show color swatches next to colors</td><td><code>true</code></td></tr>
 <tr><td><code>display-signature-help-docs</code></td><td>Display docs under signature help popup</td><td><code>true</code></td></tr>
@@ -449,6 +453,7 @@ not visible in the Zmax file picker and global search.</p>
 !.gitignore
 !.gitattributes
 </code></pre>
+<p>The <code>project_tree_exclude</code> command adds the project tree’s selected directory to the workspace <code>.zmax/ignore</code> as an anchored line (<code>/target/</code>), so the file picker and global search skip it; the project tree keeps listing it, dimmed. <code>project_tree_unexclude</code> removes that line again. Other lines in the file are left as they are.</p>
 <h3 id="editorfile-explorer-section"><a class="header" href="#editorfile-explorer-section"><code>[editor.file-explorer]</code> Section</a></h3>
 <p>In addition to the options for the file picker and global search, a similar set of options is presented to configure the file explorer separately. However, unlike the file picker, the defaults are set to avoid ignoring most files.</p>
 <p>Note that the ignore files consulted by the file explorer when <code>ignore</code> is set to true are the same ones used by the file picker, including the aforementioned Zmax-specific ignore files.</p>
@@ -466,6 +471,8 @@ not visible in the Zmax file picker and global search.</p>
 <tr><td><code>git-global</code></td><td>Enables reading global <code>.gitignore</code>, whose path is specified in git’s config: <code>core.excludesfile</code> option</td><td><code>false</code></td></tr>
 <tr><td><code>git-exclude</code></td><td>Enables reading <code>.git/info/exclude</code> files</td><td><code>false</code></td></tr>
 <tr><td><code>flatten-dirs</code></td><td>Enables flattening single child directories</td><td><code>true</code></td></tr>
+<tr><td><code>file-nesting</code></td><td>Shows files the nesting rules pair with another file under that file in the project tree, opened and closed like a directory (<code>toggle_file_nesting</code>)</td><td><code>false</code></td></tr>
+<tr><td><code>nesting-rules</code></td><td>Table of parent suffix to child suffixes: <code>base + child</code> is nested under <code>base + parent</code> when both are in one directory, e.g. <code>".ts" = [".js", ".d.ts"]</code> or <code>"Cargo.toml" = ["Cargo.lock"]</code></td><td>TypeScript, JavaScript and stylesheet outputs under their sources; lock files under <code>package.json</code>, <code>Cargo.toml</code>, <code>go.mod</code>, <code>Gemfile</code>, <code>pyproject.toml</code>, <code>composer.json</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -639,8 +646,12 @@ specific gutter components as subsections.</p>
 <code>code-action-hint</code>, <code>marks</code>, <code>signs</code>, and <code>blame</code>. The <code>blame</code> gutter is a
 JetBrains-style “Annotate” column (author + relative time per line); it takes no
 space until toggled on with <code>SPC g B</code> (<code>toggle_blame_annotate</code>). The <code>signs</code>
-gutter shows vim signs placed with <code>:sign place</code>; it takes no space until a sign
-is placed in the file (vim’s <code>signcolumn=auto</code>).</p>
+gutter shows vim signs placed with <code>:sign place</code>, and the run / not-run bars of a
+coverage report loaded with <code>:coverage-import &lt;lcov file&gt;</code> (in the theme’s
+<code>diff.plus</code> colour for lines that ran, <code>diff.minus</code> for lines that did not;
+<code>coverage_hide</code> takes them away, <code>coverage_switch</code> picks another imported
+report, <code>:coverage-html</code> writes the report as a page); it takes no space until
+a sign is placed in the file (vim’s <code>signcolumn=auto</code>).</p>
 <p>Example:</p>
 <pre><code class="language-toml">[editor.gutters]
 layout = ["diff", "diagnostics", "line-numbers", "spacer"]
