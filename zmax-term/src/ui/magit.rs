@@ -3528,6 +3528,25 @@ impl MagitLog {
         })
     }
 
+    /// JetBrains "Apply Selected Changes" (`M-a`) and, with `revert`, "Revert
+    /// Selected Changes" (`M-r`): prompt for which of the selected commit's
+    /// files, then apply their changes in it, or the reverse, to the working
+    /// tree with [`apply_commit_changes`].
+    fn apply_changes_prompt(&self, revert: bool) -> Option<Callback> {
+        let verb = if revert { "revert" } else { "apply" };
+        self.commit_files_prompt(
+            verb,
+            move |cx, repo, sha, picked| match apply_commit_changes(&repo, &sha, &picked, revert) {
+                Ok(()) => cx.editor.set_status(format!(
+                    "{} the changes of {sha} to {} in the working tree",
+                    if revert { "reverted" } else { "applied" },
+                    picked.join(" ")
+                )),
+                Err(e) => cx.editor.set_error(e),
+            },
+        )
+    }
+
     /// Refresh the log once the compositor is reachable and show `status`.
     fn refresh_after(cx: &mut Context, status: String) {
         cx.jobs.callback(async move {
@@ -4230,6 +4249,8 @@ impl Component for MagitLog {
             key!('X') => return EventResult::Consumed(self.extract_prompt()),
             key!('B') => return EventResult::Consumed(self.add_to_remote_prompt()),
             key!('K') => return EventResult::Consumed(self.drop_prompt()),
+            alt!('a') => return EventResult::Consumed(self.apply_changes_prompt(false)),
+            alt!('r') => return EventResult::Consumed(self.apply_changes_prompt(true)),
             key!('a') => {
                 self.only_affected = !self.only_affected;
                 self.preview_lines = None;
@@ -4351,7 +4372,7 @@ impl Component for MagitLog {
         };
         let title = title.as_str();
         surface.set_stringn(area.x, area.y, title, area.width as usize, header_style);
-        let hint = "j/k move  Enter/d diff  / go to  s filter  i case  e regex  F paths  a paths only  m merge parents  Tab long  v preview  V preview side  I details  P not picked  p parent  n child  t tags  x refs  L refs left  T author/date  y subject  f files  h history  c vs local  A cherry-pick  R revert  r rebase  X extract files  K drop file changes  B add to remote branch  C-r refresh  q back";
+        let hint = "j/k move  Enter/d diff  / go to  s filter  i case  e regex  F paths  a paths only  m merge parents  Tab long  v preview  V preview side  I details  P not picked  p parent  n child  t tags  x refs  L refs left  T author/date  y subject  f files  h history  c vs local  A cherry-pick  R revert  r rebase  X extract files  K drop file changes  M-a/M-r apply/revert file changes  B add to remote branch  C-r refresh  q back";
         if (title.len() + hint.len() + 3) < area.width as usize {
             surface.set_stringn(
                 area.x + area.width - hint.len() as u16 - 1,
@@ -6147,6 +6168,45 @@ fn drop_changes(repo: &Path, sha: &str, files: &[String]) -> Result<String, Stri
         return Err(e);
     }
     Ok(tip)
+}
+
+/// JetBrains "Apply Selected Changes" (`Vcs.ApplySelectedChanges`) and,
+/// with `revert`, "Revert Selected Changes" (`Vcs.RevertSelectedChanges`):
+/// the changes `files` got in commit `sha`, or their reverse, applied to the
+/// working tree as local changes with nothing committed, as the IDE builds a
+/// patch of the selected changes and applies it. A patch that does not apply
+/// changes nothing and is an error with git's reason.
+fn apply_commit_changes(
+    repo: &Path,
+    sha: &str,
+    files: &[String],
+    revert: bool,
+) -> Result<(), String> {
+    let git = |args: &[&str]| git_env(repo, args, &[]);
+    let line = git(&["rev-list", "--parents", "-n", "1", sha])?;
+    if line.split_whitespace().count() > 2 {
+        return Err(format!("{sha} is a merge commit"));
+    }
+    let changed = commit_files(repo, sha);
+    if files.is_empty() {
+        return Err("select some of the commit's files".into());
+    }
+    if let Some(f) = files.iter().find(|f| !changed.contains(f)) {
+        return Err(format!("{sha} does not change {f}"));
+    }
+    let mut args = vec!["diff-tree", "-p", "--binary", "--no-commit-id", "--root"];
+    if revert {
+        args.push("-R");
+    }
+    args.extend([sha, "--"]);
+    args.extend(files.iter().map(String::as_str));
+    let mut patch = git(&args)?;
+    patch.push('\n');
+    let path = repo.join(git(&["rev-parse", "--git-path", "zmax-apply.patch"])?);
+    std::fs::write(&path, patch).map_err(|e| e.to_string())?;
+    let applied = git(&["apply", &path.to_string_lossy()]);
+    let _ = std::fs::remove_file(&path);
+    applied.map(|_| ())
 }
 
 /// The JetBrains log "Commit Details" of `sha`: its message, hash, author
@@ -8193,6 +8253,71 @@ mod tests {
         assert_eq!(git(&["rev-parse", "HEAD^{tree}"]), tip_tree);
         assert_eq!(git(&["status", "--porcelain"]), "");
         assert!(!dir.path().join(".git/zmax-extract-index").exists());
+    }
+
+    #[test]
+    fn apply_and_revert_selected_changes_touch_only_the_working_tree() {
+        let dir = tempfile::tempdir().unwrap();
+        let git = |args: &[&str]| -> String {
+            let out = Command::new("git")
+                .arg("-C")
+                .arg(dir.path())
+                .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "git {args:?}");
+            String::from_utf8_lossy(&out.stdout).trim_end().to_string()
+        };
+        let path = |name: &str| dir.path().join(name);
+        let write = |name: &str, text: &str| std::fs::write(path(name), text).unwrap();
+        let read = |name: &str| std::fs::read_to_string(path(name)).unwrap();
+        let files = |list: &[&str]| -> Vec<String> { list.iter().map(|s| s.to_string()).collect() };
+        git(&["init", "-q", "-b", "main"]);
+        write("a", "a\n");
+        write("b", "b\n");
+        git(&["add", "a", "b"]);
+        git(&["commit", "-q", "-m", "root"]);
+        git(&["checkout", "-q", "-b", "side"]);
+        write("a", "a2\n");
+        write("b", "b2\n");
+        write("c", "c\n");
+        git(&["add", "a", "b", "c"]);
+        git(&["commit", "-q", "-m", "two"]);
+        let two = git(&["rev-parse", "--short", "HEAD"]);
+
+        // Revert a and c of the commit on the branch that has it: b keeps its
+        // change and nothing is committed or staged.
+        apply_commit_changes(dir.path(), &two, &files(&["a", "c"]), true).unwrap();
+        assert_eq!((read("a"), read("b")), ("a\n".into(), "b2\n".into()));
+        assert!(!path("c").exists());
+        assert_eq!(git(&["status", "--porcelain"]), " M a\n D c");
+        assert_eq!(git(&["rev-parse", "--short", "HEAD"]), two);
+        git(&["checkout", "-q", "--", "."]);
+
+        // Apply them on a branch without the commit.
+        git(&["checkout", "-q", "main"]);
+        let head = git(&["rev-parse", "HEAD"]);
+        apply_commit_changes(dir.path(), &two, &files(&["a", "c"]), false).unwrap();
+        assert_eq!(
+            (read("a"), read("b"), read("c")),
+            ("a2\n".into(), "b\n".into(), "c\n".into())
+        );
+        assert_eq!(git(&["status", "--porcelain"]), " M a\n?? c");
+        assert_eq!(git(&["rev-parse", "HEAD"]), head);
+        std::fs::remove_file(path("c")).unwrap();
+        git(&["checkout", "-q", "--", "."]);
+
+        // A patch that does not apply changes nothing.
+        write("a", "edited\n");
+        let err = apply_commit_changes(dir.path(), &two, &files(&["a", "c"]), false).unwrap_err();
+        assert!(err.contains("does not apply"), "{err}");
+        assert_eq!(read("a"), "edited\n");
+        assert!(!path("c").exists());
+        let stray = apply_commit_changes(dir.path(), &two, &files(&["zzz"]), false);
+        assert!(stray.unwrap_err().ends_with("does not change zzz"));
+        assert!(apply_commit_changes(dir.path(), &two, &[], false).is_err());
+        assert!(!dir.path().join(".git/zmax-apply.patch").exists());
     }
 
     #[test]

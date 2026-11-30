@@ -82611,7 +82611,7 @@
   "evidence": [
    "typable:magit"
   ],
-  "note": "Vcs.ApplySelectedChanges (Cherry-Pick Selected Changes) = zmax `:magit` log view `A`: cherry-picks the selected commit with -x (ui/magit.rs:2956); picks the whole commit, not a subset of its file changes as the IDE action does."
+  "note": "Vcs.ApplySelectedChanges (Cherry-Pick Selected Changes) = zmax `:magit` log view `M-a` on a commit: prompts for some of its files (completing over them) and applies the changes the commit made to them to the working tree as local changes, nothing committed or staged; the IDE likewise builds a patch of the selected changes and applies it with PatchApplier (RevertCommittedStuffAbstractAction, read from intellij.platform.vcs.impl). apply_commit_changes, ui/magit.rs; `A` still cherry-picks the whole commit. Partial: a patch that does not apply is refused unchanged where the IDE offers to merge it, and there is no changelist to put the changes in."
  },
  {
   "spec_id": "jetbrains-actions.Vcs.CherryPick",
@@ -82643,7 +82643,7 @@
   "evidence": [
    "typable:magit"
   ],
-  "note": "Vcs.RevertSelectedChanges (Revert Selected Changes) = zmax `:magit` log view `R`: reverts the selected commit with --no-edit (ui/magit.rs:2907); whole commit only, not selected file changes within it."
+  "note": "Vcs.RevertSelectedChanges (Revert Selected Changes) = zmax `:magit` log view `M-r` on a commit: prompts for some of its files and applies the reverse of the changes the commit made to them to the working tree as local changes, nothing committed; the IDE likewise applies the reversed patch of the selected changes (RevertSelectedChangesAction$Revert / RevertCommittedStuffAbstractAction). apply_commit_changes, ui/magit.rs; `R` still reverts the whole commit. Partial: a patch that does not apply is refused unchanged where the IDE offers to merge it, and there is no changelist to put the changes in."
  },
  {
   "spec_id": "jetbrains-actions.Vcs.ShowDiffWithLocal",
