@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "colibri";
             const default_dark_theme = "colibri";
-            window.path_to_searchindex_js = "searchindex-011b3dd9.js";
+            window.path_to_searchindex_js = "searchindex-775052ca.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-0da97fe6.js"></script>
@@ -2647,6 +2647,7 @@ without scrolling.</p>
 <tr><td><code>:theme-next</code></td><td>Switch to the next theme (alphabetical).</td></tr>
 <tr><td><code>:theme-prev</code></td><td>Switch to the previous theme (alphabetical).</td></tr>
 <tr><td><code>:run</code>, <code>:r!</code></td><td>Run a command in the IDE Run tool window (defaults to <code>cargo run</code>).</td></tr>
+<tr><td><code>:run-config-save</code></td><td>Make the active temporary run configuration, made by running a file, permanent (JetBrains Save Configuration).</td></tr>
 <tr><td><code>:search-project</code>, <code>:rg</code></td><td>Search the project (ripgrep) and show jumpable results in the Run console.</td></tr>
 <tr><td><code>:grep</code>, <code>:gr</code></td><td>Run ‘grepprg’, put the matches in the quickfix list and jump to the first (vim :grep).</td></tr>
 <tr><td><code>:grep!</code></td><td>Like :grep, but do not jump to the first match.</td></tr>
@@ -10207,11 +10208,11 @@ languages. It is only necessary when the node that increments the nesting level
 <h2 id="headline"><a class="header" href="#headline">Headline</a></h2>
 <ul>
 <li>Denominator (cited feature items): <strong>11926</strong></li>
-<li>Ported: <strong>10097</strong> (84.7%)</li>
+<li>Ported: <strong>10098</strong> (84.7%)</li>
 <li>Partial: <strong>872</strong> (7.3%)</li>
-<li>Absent: <strong>957</strong></li>
+<li>Absent: <strong>956</strong></li>
 <li>Broken mappings (counted absent): <strong>0</strong></li>
-<li>zmax source surface: 3056 static commands, 3252 typable <code>:</code> commands, 4755 default keybindings</li>
+<li>zmax source surface: 3056 static commands, 3253 typable <code>:</code> commands, 4755 default keybindings</li>
 </ul>
 <h2 id="functionality-coverage-capabilities-deduplicated"><a class="header" href="#functionality-coverage-capabilities-deduplicated">Functionality coverage (capabilities, deduplicated)</a></h2>
 <p>The primary measure: distinct editor <em>capabilities</em>, one row each, regardless of how many ancestor editors expose the same feature. It answers “what can zmax do” without counting <code>go-to-line</code> four times across Vim, Emacs, Spacemacs and JetBrains.</p>
@@ -10274,7 +10275,7 @@ languages. It is only necessary when the node that increments the nesting level
 <tr><td>functionality</td><td style="text-align: right">186</td><td style="text-align: right">186</td><td style="text-align: right">0</td><td style="text-align: right">100.0%</td></tr>
 <tr><td>fzf.vim</td><td style="text-align: right">26</td><td style="text-align: right">25</td><td style="text-align: right">1</td><td style="text-align: right">96.2%</td></tr>
 <tr><td>jetbrains</td><td style="text-align: right">218</td><td style="text-align: right">217</td><td style="text-align: right">1</td><td style="text-align: right">99.5%</td></tr>
-<tr><td>jetbrains-actions</td><td style="text-align: right">2002</td><td style="text-align: right">1126</td><td style="text-align: right">297</td><td style="text-align: right">56.2%</td></tr>
+<tr><td>jetbrains-actions</td><td style="text-align: right">2002</td><td style="text-align: right">1127</td><td style="text-align: right">297</td><td style="text-align: right">56.3%</td></tr>
 <tr><td>kakoune</td><td style="text-align: right">328</td><td style="text-align: right">204</td><td style="text-align: right">30</td><td style="text-align: right">62.2%</td></tr>
 <tr><td>lazyvim</td><td style="text-align: right">100</td><td style="text-align: right">84</td><td style="text-align: right">9</td><td style="text-align: right">84.0%</td></tr>
 <tr><td>lunarvim</td><td style="text-align: right">27</td><td style="text-align: right">27</td><td style="text-align: right">0</td><td style="text-align: right">100.0%</td></tr>
@@ -10370,7 +10371,7 @@ languages. It is only necessary when the node that increments the nesting level
 <tr><td>jetbrains</td><td>view</td><td style="text-align: right">5</td><td style="text-align: right">5</td><td style="text-align: right">0</td><td style="text-align: right">100.0%</td></tr>
 <tr><td>jetbrains</td><td>window</td><td style="text-align: right">15</td><td style="text-align: right">15</td><td style="text-align: right">0</td><td style="text-align: right">100.0%</td></tr>
 <tr><td>jetbrains-actions</td><td>markdown</td><td style="text-align: right">40</td><td style="text-align: right">32</td><td style="text-align: right">5</td><td style="text-align: right">80.0%</td></tr>
-<tr><td>jetbrains-actions</td><td>platform</td><td style="text-align: right">1607</td><td style="text-align: right">853</td><td style="text-align: right">251</td><td style="text-align: right">53.1%</td></tr>
+<tr><td>jetbrains-actions</td><td>platform</td><td style="text-align: right">1607</td><td style="text-align: right">854</td><td style="text-align: right">251</td><td style="text-align: right">53.1%</td></tr>
 <tr><td>jetbrains-actions</td><td>platform-bookmarks-plugin</td><td style="text-align: right">101</td><td style="text-align: right">100</td><td style="text-align: right">1</td><td style="text-align: right">99.0%</td></tr>
 <tr><td>jetbrains-actions</td><td>platform-execution-serviceView-plugin</td><td style="text-align: right">37</td><td style="text-align: right">13</td><td style="text-align: right">4</td><td style="text-align: right">35.1%</td></tr>
 <tr><td>jetbrains-actions</td><td>platform-vcs-split-plugin</td><td style="text-align: right">16</td><td style="text-align: right">8</td><td style="text-align: right">4</td><td style="text-align: right">50.0%</td></tr>
