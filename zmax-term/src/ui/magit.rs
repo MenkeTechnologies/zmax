@@ -3203,7 +3203,8 @@ impl Component for MagitCommit {
 /// diffs and file lists to them), `m` shows merges
 /// against each parent, `v` shows the selected commit's diff beside the list
 /// (`V` moves it between the bottom and the right), `P` marks with `+` the
-/// commits not cherry-picked to `HEAD`, `q`/`Esc` return to the status buffer.
+/// commits not cherry-picked to `HEAD`, `X` splits
+/// some of the selected commit's files out into a commit after it, `q`/`Esc` return to the status buffer.
 pub struct MagitLog {
     repo_dir: PathBuf,
     entries: Vec<LogEntry>,
@@ -3407,6 +3408,95 @@ impl MagitLog {
             prompt.set_line(current.clone(), cx.editor);
             compositor.push(Box::new(prompt));
         })
+    }
+
+    /// JetBrains "Extract Selected Changes to Separate Commit" (`X`): prompt
+    /// for which of the selected commit's files to extract, completing over
+    /// them, then for the new commit's message, which starts as the
+    /// original's subject.
+    fn extract_prompt(&self) -> Option<Callback> {
+        let entry = self.entries.get(self.selected)?;
+        let sha = entry.sha.clone();
+        let subject = strip_decoration(&entry.summary);
+        let repo = self.repo_dir.clone();
+        let files = commit_files(&repo, &sha);
+        Some(Box::new(move |compositor: &mut Compositor, _cx| {
+            let choices = files.clone();
+            let complete = move |_: &zmax_view::Editor, input: &str| {
+                let start = input.rfind(' ').map_or(0, |i| i + 1);
+                choices
+                    .iter()
+                    .filter(|f| f.starts_with(&input[start..]))
+                    .map(|f| (start.., f.clone().into()))
+                    .collect()
+            };
+            let prompt = crate::ui::prompt::Prompt::new(
+                format!("extract files from {sha}: ").into(),
+                None,
+                complete,
+                move |cx: &mut Context, input: &str, event: crate::ui::PromptEvent| {
+                    if event != crate::ui::PromptEvent::Validate {
+                        return;
+                    }
+                    let picked: Vec<String> =
+                        input.split_whitespace().map(str::to_string).collect();
+                    let (sha, subject, repo) = (sha.clone(), subject.clone(), repo.clone());
+                    cx.jobs.callback(async move {
+                        let call: crate::job::Callback = crate::job::Callback::EditorCompositor(
+                            Box::new(move |editor, compositor| {
+                                let mut prompt = Self::extract_message_prompt(repo, sha, picked);
+                                prompt.set_line(subject, editor);
+                                compositor.push(Box::new(prompt));
+                            }),
+                        );
+                        Ok(call)
+                    });
+                },
+            );
+            compositor.push(Box::new(prompt));
+        }))
+    }
+
+    /// The second step of [`Self::extract_prompt`]: the new commit's message,
+    /// after which the split is made and the log refreshed.
+    fn extract_message_prompt(
+        repo: PathBuf,
+        sha: String,
+        files: Vec<String>,
+    ) -> crate::ui::prompt::Prompt {
+        crate::ui::prompt::Prompt::new(
+            "message of the extracted commit: ".into(),
+            None,
+            crate::ui::completers::none,
+            move |cx: &mut Context, input: &str, event: crate::ui::PromptEvent| {
+                if event != crate::ui::PromptEvent::Validate {
+                    return;
+                }
+                if input.trim().is_empty() {
+                    cx.editor.set_error("the extracted commit needs a message");
+                    return;
+                }
+                if let Err(e) = extract_changes(&repo, &sha, &files, input.trim()) {
+                    cx.editor.set_error(e);
+                    return;
+                }
+                let status = format!(
+                    "extracted {} from {sha} into a commit after it",
+                    files.join(" ")
+                );
+                cx.jobs.callback(async move {
+                    let call: crate::job::Callback = crate::job::Callback::EditorCompositor(
+                        Box::new(move |editor, compositor| {
+                            if let Some(log) = compositor.find::<MagitLog>() {
+                                log.refresh();
+                            }
+                            editor.set_status(status);
+                        }),
+                    );
+                    Ok(call)
+                });
+            },
+        )
     }
 
     /// The status line after the Paths filter or its diff option changed.
@@ -3960,6 +4050,7 @@ impl Component for MagitLog {
                 let current = self.paths.join(" ");
                 return EventResult::Consumed(Some(Self::paths_prompt(current)));
             }
+            key!('X') => return EventResult::Consumed(self.extract_prompt()),
             key!('a') => {
                 self.only_affected = !self.only_affected;
                 self.preview_lines = None;
@@ -4081,7 +4172,7 @@ impl Component for MagitLog {
         };
         let title = title.as_str();
         surface.set_stringn(area.x, area.y, title, area.width as usize, header_style);
-        let hint = "j/k move  Enter/d diff  / go to  s filter  i case  e regex  F paths  a paths only  m merge parents  Tab long  v preview  V preview side  I details  P not picked  p parent  n child  t tags  x refs  L refs left  T author/date  y subject  f files  h history  c vs local  A cherry-pick  R revert  r rebase  C-r refresh  q back";
+        let hint = "j/k move  Enter/d diff  / go to  s filter  i case  e regex  F paths  a paths only  m merge parents  Tab long  v preview  V preview side  I details  P not picked  p parent  n child  t tags  x refs  L refs left  T author/date  y subject  f files  h history  c vs local  A cherry-pick  R revert  r rebase  X extract files  C-r refresh  q back";
         if (title.len() + hint.len() + 3) < area.width as usize {
             surface.set_stringn(
                 area.x + area.width - hint.len() as u16 - 1,
@@ -5515,6 +5606,158 @@ fn render_diff_preview(
             style,
         );
     }
+}
+
+/// Run git in `repo` with `env` set: its stdout without the trailing newline,
+/// or its stderr as the error.
+fn git_env(repo: &Path, args: &[&str], env: &[(&str, &str)]) -> Result<String, String> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(repo)
+        .args(args)
+        .envs(env.iter().copied())
+        .output()
+        .map_err(|e| e.to_string())?;
+    crate::git_console::record(repo, args, out.status.success());
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_string())
+    } else {
+        Err(format!(
+            "git {}: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&out.stderr).trim()
+        ))
+    }
+}
+
+/// The files commit `sha` changes, against its parent (all of them for a
+/// root commit).
+fn commit_files(repo: &Path, sha: &str) -> Vec<String> {
+    let args = [
+        "diff-tree",
+        "--no-commit-id",
+        "--name-only",
+        "-r",
+        "--root",
+        sha,
+    ];
+    git_env(repo, &args, &[])
+        .map(|out| out.lines().map(String::from).collect())
+        .unwrap_or_default()
+}
+
+/// JetBrains "Extract Selected Changes to Separate Commit"
+/// (`Git.InMemory.Extract.Selected.Changes`): split the changes `files` got
+/// in commit `sha` of the current branch out into a new commit with
+/// `message`, placed right after it, and make the commits that followed
+/// again on top. Like the IDE's in-memory rebase this works in git's object
+/// store alone: each later commit keeps its tree, so `HEAD`'s tree, the
+/// index and the working tree stay as they were. Every commit keeps its
+/// author and date. Returns the branch's new tip.
+fn extract_changes(
+    repo: &Path,
+    sha: &str,
+    files: &[String],
+    message: &str,
+) -> Result<String, String> {
+    let git = |args: &[&str]| git_env(repo, args, &[]);
+    let branch = git(&["symbolic-ref", "-q", "HEAD"])
+        .map_err(|_| "HEAD is detached: check out the branch first".to_string())?;
+    let head = git(&["rev-parse", "HEAD"])?;
+    let commit = git(&["rev-parse", &format!("{sha}^{{commit}}")])?;
+    if git(&["merge-base", "--is-ancestor", &commit, &head]).is_err() {
+        return Err(format!("{sha} is not on the current branch"));
+    }
+    let parents = |c: &str| -> Result<Vec<String>, String> {
+        let line = git(&["rev-list", "--parents", "-n", "1", c])?;
+        Ok(line.split_whitespace().skip(1).map(String::from).collect())
+    };
+    let parent = match parents(&commit)?.as_slice() {
+        [] => None,
+        [p] => Some(p.clone()),
+        _ => return Err(format!("{sha} is a merge commit")),
+    };
+    let changed = commit_files(repo, &commit);
+    if let Some(f) = files.iter().find(|f| !changed.contains(f)) {
+        return Err(format!("{sha} does not change {f}"));
+    }
+    if files.is_empty() || changed.iter().all(|f| files.contains(f)) {
+        return Err("extract some of the commit's files, not none or all".into());
+    }
+    let range = format!("{commit}..{head}");
+    let later = git(&["rev-list", "--reverse", "--ancestry-path", &range])?;
+    let later: Vec<&str> = later.lines().collect();
+    for c in &later {
+        if parents(c)?.len() != 1 {
+            return Err(format!("{c} after {sha} is a merge commit"));
+        }
+    }
+
+    // The commit's tree with the extracted files as its parent had them,
+    // built in an index of its own so the real one is not touched.
+    let index = repo.join(git(&["rev-parse", "--git-path", "zmax-extract-index"])?);
+    let index_env = [("GIT_INDEX_FILE", index.to_str().unwrap_or_default())];
+    let staged = |args: &[&str]| git_env(repo, args, &index_env);
+    let kept_tree = (|| -> Result<String, String> {
+        staged(&["read-tree", &commit])?;
+        for f in files {
+            let entry = match &parent {
+                Some(p) => git(&["ls-tree", p, "--", f])?,
+                None => String::new(),
+            };
+            // `<mode> blob <id>\t<path>`, or nothing when the parent lacked it.
+            match entry.split_once('\t') {
+                Some((meta, _)) => {
+                    let fields: Vec<&str> = meta.split(' ').collect();
+                    let info = format!("{},{},{f}", fields[0], fields[2]);
+                    staged(&["update-index", "--add", "--cacheinfo", &info])?;
+                }
+                None => {
+                    staged(&["update-index", "--force-remove", f])?;
+                }
+            }
+        }
+        staged(&["write-tree"])
+    })();
+    let _ = std::fs::remove_file(&index);
+    let kept_tree = kept_tree?;
+
+    // A commit of `tree` on `parent` with `source`'s author and date.
+    let commit_as = |source: &str, tree: &str, parent: Option<&str>, message: &str| {
+        let author = git(&["log", "-1", "--format=%an%x00%ae%x00%aI", source])?;
+        let author: Vec<&str> = author.split('\0').collect();
+        let env = [
+            ("GIT_AUTHOR_NAME", author[0]),
+            ("GIT_AUTHOR_EMAIL", author[1]),
+            ("GIT_AUTHOR_DATE", author[2]),
+        ];
+        let mut args = vec!["commit-tree", tree, "-m", message];
+        if let Some(p) = parent {
+            args.extend(["-p", p]);
+        }
+        git_env(repo, &args, &env)
+    };
+    let tree_of = |c: &str| git(&["rev-parse", &format!("{c}^{{tree}}")]);
+    let message_of = |c: &str| git(&["log", "-1", "--format=%B", c]);
+    let kept = commit_as(
+        &commit,
+        &kept_tree,
+        parent.as_deref(),
+        &message_of(&commit)?,
+    )?;
+    let mut tip = commit_as(&commit, &tree_of(&commit)?, Some(&kept), message)?;
+    for c in later {
+        tip = commit_as(c, &tree_of(c)?, Some(&tip), &message_of(c)?)?;
+    }
+    git(&[
+        "update-ref",
+        "-m",
+        "extract selected changes",
+        &branch,
+        &tip,
+        &head,
+    ])?;
+    Ok(tip)
 }
 
 /// The JetBrains log "Commit Details" of `sha`: its message, hash, author
@@ -7491,6 +7734,76 @@ mod tests {
         );
         assert_eq!(log.toggle_columns(), "log columns: hash only");
         assert_eq!(rows(&log)[0], "  SHA third (HEAD -> main)");
+    }
+
+    #[test]
+    fn extract_splits_files_into_a_commit_after_and_keeps_the_tip_tree() {
+        let dir = tempfile::tempdir().unwrap();
+        let git = |args: &[&str]| -> String {
+            let out = Command::new("git")
+                .arg("-C")
+                .arg(dir.path())
+                .args(args)
+                .env("GIT_AUTHOR_NAME", "Ann")
+                .env("GIT_AUTHOR_EMAIL", "ann@example.com")
+                .env("GIT_AUTHOR_DATE", "2020-01-02T03:04:05+0000")
+                .env("GIT_COMMITTER_NAME", "t")
+                .env("GIT_COMMITTER_EMAIL", "t@example.com")
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "git {args:?}");
+            String::from_utf8_lossy(&out.stdout).trim_end().to_string()
+        };
+        let write = |name: &str, text: &str| std::fs::write(dir.path().join(name), text).unwrap();
+        git(&["init", "-q", "-b", "main"]);
+        // extract_changes commits as whoever the repository says, so CI
+        // machines without a global identity need one here.
+        git(&["config", "user.name", "t"]);
+        git(&["config", "user.email", "t@example.com"]);
+        write("a", "a0\n");
+        git(&["add", "a"]);
+        git(&["commit", "-q", "-m", "root"]);
+        write("a", "a1\n");
+        write("b", "new b\n");
+        write("c", "new c\n");
+        git(&["add", "a", "b", "c"]);
+        git(&["commit", "-q", "-m", "big", "-m", "why"]);
+        let big = git(&["rev-parse", "--short", "HEAD"]);
+        write("c", "c2\n");
+        git(&["commit", "-q", "-am", "later"]);
+        let tip_tree = git(&["rev-parse", "HEAD^{tree}"]);
+        let big_tree = git(&["rev-parse", "HEAD~1^{tree}"]);
+        let files = |list: &[&str]| -> Vec<String> { list.iter().map(|s| s.to_string()).collect() };
+
+        // Refusals leave the branch alone.
+        let head = git(&["rev-parse", "HEAD"]);
+        let all = extract_changes(dir.path(), &big, &files(&["a", "b", "c"]), "x");
+        assert!(all.unwrap_err().contains("not none or all"));
+        let stray = extract_changes(dir.path(), &big, &files(&["zzz"]), "x");
+        assert!(stray.unwrap_err().ends_with("does not change zzz"));
+        assert_eq!(git(&["rev-parse", "HEAD"]), head);
+
+        let tip = extract_changes(dir.path(), &big, &files(&["a", "b"]), "a and b").unwrap();
+        assert_eq!(git(&["rev-parse", "HEAD"]), tip);
+        assert_eq!(
+            git(&["log", "--format=%s|%an|%at"]),
+            "later|Ann|1577934245\n\
+             a and b|Ann|1577934245\n\
+             big|Ann|1577934245\n\
+             root|Ann|1577934245"
+        );
+        assert_eq!(git(&["log", "-1", "--format=%B", "HEAD~2"]), "big\n\nwhy");
+        // The kept commit has only c's change; a is as the root had it, b
+        // is not there yet.
+        assert_eq!(git(&["show", "HEAD~2:a"]), "a0");
+        assert_eq!(git(&["show", "HEAD~2:c"]), "new c");
+        assert_eq!(git(&["ls-tree", "--name-only", "HEAD~2"]), "a\nc");
+        // The extracted commit and everything after keep their trees, so the
+        // working tree and the index do not move.
+        assert_eq!(git(&["rev-parse", "HEAD~1^{tree}"]), big_tree);
+        assert_eq!(git(&["rev-parse", "HEAD^{tree}"]), tip_tree);
+        assert_eq!(git(&["status", "--porcelain"]), "");
+        assert!(!dir.path().join(".git/zmax-extract-index").exists());
     }
 
     #[test]
