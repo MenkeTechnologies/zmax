@@ -85694,7 +85694,7 @@
   "evidence": [
    "typable:magit"
   ],
-  "note": "Git.Interactive.Rebase (Interactively Rebase from Here) ~ zmax `:magit` log view (`l`) then `r` on a commit: opens MagitRebase over the commits after it with pick/squash/fixup/drop and J/K reordering (ui/magit.rs:2834, 3290-3301); reword and edit are not modelled (ui/magit.rs:394-397) and it is not a single direct command."
+  "note": "Git.Interactive.Rebase (Interactively Rebase from Here) ~ zmax `:magit` log view (`l`) then `r` on a commit: opens MagitRebase over the commits after it with pick/reword/edit/squash/fixup/drop and J/K reordering. Reword (`r`) prompts for the new subject and keeps the body, written to the todo as pick plus an exec that amends the message, so the rebase never waits on an editor; edit (`e`) stops the rebase at the commit for amending, continued from the status buffer (render_todo, rebase_with_todo, MagitRebase in ui/magit.rs; the IDE's entry actions read from git4idea GitRebaseEntry$Action: PICK, REWORD, EDIT, SQUASH, FIXUP, DROP, UPDATE_REF). Partial: reword edits the subject line where the IDE edits the whole message, update-ref entries are not offered, and it is reached from the log view rather than one direct command."
  },
  {
   "spec_id": "jetbrains-actions.Git.Log.Branches.Change.Branch.Filter",

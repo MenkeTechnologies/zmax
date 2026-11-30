@@ -38,7 +38,7 @@
 use std::collections::{HashMap, HashSet};
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// JetBrains "Commit All when Nothing Is Staged" (`Git.Stage.ToggleCommitAll`,
@@ -635,14 +635,18 @@ pub fn parse_ahead_behind(out: &str) -> Option<(usize, usize)> {
 
 /// The action applied to a single commit in an interactive-rebase todo list.
 ///
-/// Maps 1:1 onto git's todo verbs (see [`RebaseAction::verb`]). Reword/edit are
-/// intentionally not modelled here — they require git to stop mid-rebase for
-/// interactive message/commit editing, which this non-interactive driver does
-/// not support (it overrides `GIT_EDITOR`/`GIT_SEQUENCE_EDITOR` to never block).
+/// Maps onto git's todo verbs (see [`RebaseAction::verb`]). The driver never
+/// blocks on an editor, so a reword takes its message beforehand
+/// ([`RebaseRow::message`]) and [`render_todo`] writes it as `pick` plus an
+/// `exec` that amends the message; an edit stops the rebase for amending.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RebaseAction {
     /// Keep the commit as-is.
     Pick,
+    /// Keep the commit with the message in [`RebaseRow::message`].
+    Reword,
+    /// Keep the commit and stop the rebase there for amending it.
+    Edit,
     /// Meld into the previous commit, combining both messages.
     Squash,
     /// Meld into the previous commit, discarding this commit's message.
@@ -652,10 +656,12 @@ pub enum RebaseAction {
 }
 
 impl RebaseAction {
-    /// The git todo verb for this action (`pick`/`squash`/`fixup`/`drop`).
+    /// The git todo verb for this action.
     pub fn verb(self) -> &'static str {
         match self {
             RebaseAction::Pick => "pick",
+            RebaseAction::Reword => "reword",
+            RebaseAction::Edit => "edit",
             RebaseAction::Squash => "squash",
             RebaseAction::Fixup => "fixup",
             RebaseAction::Drop => "drop",
@@ -670,6 +676,8 @@ pub struct RebaseRow {
     pub action: RebaseAction,
     pub sha: String,
     pub subject: String,
+    /// The new full message of a [`RebaseAction::Reword`] row.
+    pub message: Option<String>,
 }
 
 /// Parse `git log --reverse --format=%h %s <base>..HEAD` output into todo rows,
@@ -694,24 +702,63 @@ pub fn parse_rebase_todo(out: &str) -> Vec<RebaseRow> {
             action: RebaseAction::Pick,
             sha,
             subject,
+            message: None,
         });
     }
     rows
 }
 
 /// Serialize todo rows to a git rebase-todo file body, one `<verb> <sha>
-/// <subject>` line per row in display order (including `drop` rows). Pure and
-/// unit-tested; the result is fed to `git rebase -i` via `GIT_SEQUENCE_EDITOR`.
+/// <subject>` line per row in display order (including `drop` rows). A reword
+/// is `pick` followed by an `exec` that amends the commit's message to
+/// [`RebaseRow::message`] (piped through `printf %b`, so the one-line `exec`
+/// carries every line of it). Pure and unit-tested; the result is fed to
+/// `git rebase -i` via `GIT_SEQUENCE_EDITOR`.
 pub fn render_todo(rows: &[RebaseRow]) -> String {
     let mut out = String::new();
     for row in rows {
-        out.push_str(row.action.verb());
+        let reword = match (row.action, &row.message) {
+            (RebaseAction::Reword, Some(message)) => Some(message),
+            _ => None,
+        };
+        out.push_str(if reword.is_some() {
+            "pick"
+        } else {
+            row.action.verb()
+        });
         out.push(' ');
         out.push_str(&row.sha);
         out.push(' ');
         out.push_str(&row.subject);
         out.push('\n');
+        if let Some(message) = reword {
+            let escaped = message.replace('\\', "\\\\").replace('\n', "\\n");
+            out.push_str(&format!(
+                "exec printf '%b' {} | git commit --amend --only --allow-empty -F -\n",
+                shell_quote(&escaped)
+            ));
+        }
     }
+    out
+}
+
+/// Run `git rebase -i <base>` with `todo` as its todo list and no editor:
+/// `GIT_SEQUENCE_EDITOR=cp <tmp>` makes git overwrite its generated todo with
+/// ours (git appends the todo path, so it runs `cp <tmp> <todo>`), and
+/// `GIT_EDITOR=true` accepts any squash/fixup combined message.
+fn rebase_with_todo(repo: &Path, base: &str, todo: &str) -> std::io::Result<Output> {
+    let tmp =
+        std::env::temp_dir().join(format!("zmax-rebase-todo-{}-{}", std::process::id(), base));
+    std::fs::write(&tmp, todo)?;
+    let seq_editor = format!("cp {}", shell_quote(&tmp.to_string_lossy()));
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(repo)
+        .args(["-c", "rebase.autosquash=false", "rebase", "-i", base])
+        .env("GIT_SEQUENCE_EDITOR", seq_editor)
+        .env("GIT_EDITOR", "true")
+        .output();
+    let _ = std::fs::remove_file(&tmp);
     out
 }
 
@@ -4425,17 +4472,14 @@ impl Component for MagitLog {
 /// todo is that commit's descendants up to HEAD in git's order (oldest first).
 ///
 /// Keys: `j`/`k`/arrows move; `g`/`G` top/bottom; `K`/`J` reorder the selected
-/// row up/down; `p`/`s`/`f`/`d` set the row's action (pick/squash/fixup/drop);
-/// `Enter` or `Ctrl-c Ctrl-c` execute; `q`/`Esc` abort without rebasing.
+/// row up/down; `p`/`e`/`s`/`f`/`d` set the row's action
+/// (pick/edit/squash/fixup/drop); `r` prompts for a new subject and makes the
+/// row a reword (the body is kept); `Enter` or `Ctrl-c Ctrl-c` execute;
+/// `q`/`Esc` abort without rebasing.
 ///
-/// Reword and edit are intentionally not offered this slice: they require git to
-/// stop mid-rebase for interactive message/commit editing, but the executor
-/// overrides `GIT_EDITOR`/`GIT_SEQUENCE_EDITOR` so the rebase never blocks.
-///
-/// Execution serializes the todo to a temp file and runs git non-interactively:
-/// `GIT_SEQUENCE_EDITOR=cp <tmp>` makes git overwrite its generated todo with
-/// ours (git appends the todo path, so it runs `cp <tmp> <todo>`), and
-/// `GIT_EDITOR=true` auto-accepts any squash/fixup combined message. On a
+/// Execution runs git non-interactively ([`rebase_with_todo`]), a reword
+/// carrying its message in the todo ([`render_todo`]). An `edit` row stops
+/// the rebase there for amending, continued from the status buffer. On a
 /// conflict the editor closes and the rebase is left in progress for the user to
 /// resolve from the status buffer (resolve → `r` continue / `A` abort).
 pub struct MagitRebase {
@@ -4497,35 +4541,76 @@ impl MagitRebase {
         }
     }
 
+    /// Prompt for the selected commit's new subject, starting from the
+    /// current one; its body is kept. Validating marks the row a reword.
+    fn reword_prompt(&self) -> Option<Callback> {
+        let row = self.rows.get(self.selected)?;
+        let (sha, subject) = (row.sha.clone(), row.subject.clone());
+        let body = git_output(&self.repo_dir, &["log", "-1", "--format=%b", &sha])
+            .unwrap_or_default()
+            .trim_end()
+            .to_string();
+        Some(Box::new(move |compositor: &mut Compositor, cx| {
+            let (sha, body) = (sha.clone(), body.clone());
+            let mut prompt = crate::ui::prompt::Prompt::new(
+                format!("reword {sha}: ").into(),
+                None,
+                crate::ui::completers::none,
+                move |cx: &mut Context, input: &str, event: crate::ui::PromptEvent| {
+                    if event != crate::ui::PromptEvent::Validate {
+                        return;
+                    }
+                    let input = input.trim().to_string();
+                    if input.is_empty() {
+                        cx.editor.set_error("a reworded commit needs a message");
+                        return;
+                    }
+                    let message = if body.is_empty() {
+                        input.clone()
+                    } else {
+                        format!("{input}\n\n{body}")
+                    };
+                    let sha = sha.clone();
+                    cx.jobs.callback(async move {
+                        let call: crate::job::Callback = crate::job::Callback::EditorCompositor(
+                            Box::new(move |_editor, compositor| {
+                                let Some(rebase) = compositor.find::<MagitRebase>() else {
+                                    return;
+                                };
+                                if let Some(row) = rebase.rows.iter_mut().find(|r| r.sha == sha) {
+                                    row.action = RebaseAction::Reword;
+                                    row.subject = input;
+                                    row.message = Some(message);
+                                }
+                            }),
+                        );
+                        Ok(call)
+                    });
+                },
+            );
+            prompt.set_line(subject.clone(), cx.editor);
+            compositor.push(Box::new(prompt));
+        }))
+    }
+
     /// Serialize the todo and run the rebase non-interactively. Returns a pop
     /// callback both on success and on a conflict/failure (leaving the rebase in
     /// progress in the latter case); returns `None` only when git can't be
     /// spawned, so the editor stays open.
     fn execute(&self, cx: &mut Context) -> Option<Callback> {
-        let todo = render_todo(&self.rows);
-        let tmp = std::env::temp_dir().join(format!("zmax-rebase-todo-{}", std::process::id()));
-        if let Err(e) = std::fs::write(&tmp, &todo) {
-            cx.editor
-                .set_error(format!("rebase: temp write failed: {e}"));
-            return None;
-        }
-        let tmp_str = tmp.to_string_lossy().into_owned();
-        // git runs `$GIT_SEQUENCE_EDITOR <todopath>`, so `cp <tmp>` expands to
-        // `cp <tmp> <todopath>`, overwriting git's generated todo with ours.
-        let seq_editor = format!("cp {}", shell_quote(&tmp_str));
-        let mut cmd = Command::new("git");
-        cmd.arg("-C").arg(&self.repo_dir);
-        cmd.args(["-c", "rebase.autosquash=false", "rebase", "-i"]);
-        cmd.arg(&self.base_sha);
-        cmd.env("GIT_SEQUENCE_EDITOR", seq_editor);
-        cmd.env("GIT_EDITOR", "true");
-        let out = cmd.output();
-        let _ = std::fs::remove_file(&tmp);
-
+        let out = rebase_with_todo(&self.repo_dir, &self.base_sha, &render_todo(&self.rows));
         let close: Callback = Box::new(|compositor: &mut Compositor, _cx| {
             compositor.pop();
         });
         match out {
+            // An `edit` row stops the rebase with a zero exit.
+            Ok(o) if o.status.success() && detect_rebase(&self.repo_dir).is_some() => {
+                cx.editor.set_status(
+                    "rebase stopped for editing: amend the commit, then continue (r in :magit)",
+                );
+                schedule_status_refresh(cx);
+                Some(close)
+            }
             Ok(o) if o.status.success() => {
                 cx.editor
                     .set_status(format!("rebased onto {}", self.base_sha));
@@ -4597,6 +4682,8 @@ impl Component for MagitRebase {
             key!('K') => self.move_row(-1),
             key!('J') => self.move_row(1),
             key!('p') => self.set_action(RebaseAction::Pick),
+            key!('r') => return EventResult::Consumed(self.reword_prompt()),
+            key!('e') => self.set_action(RebaseAction::Edit),
             key!('s') => self.set_action(RebaseAction::Squash),
             key!('f') => self.set_action(RebaseAction::Fixup),
             key!('d') => self.set_action(RebaseAction::Drop),
@@ -4635,7 +4722,8 @@ impl Component for MagitRebase {
 
         let title = " Rebase todo";
         surface.set_stringn(area.x, area.y, title, area.width as usize, header_style);
-        let hint = "j/k move  K/J reorder  p pick  s squash  f fixup  d drop  Enter run  q abort";
+        let hint =
+            "j/k move  K/J reorder  p pick  r reword  e edit  s squash  f fixup  d drop  Enter run  q abort";
         if (title.len() + hint.len() + 3) < area.width as usize {
             surface.set_stringn(
                 area.x + area.width - hint.len() as u16 - 1,
@@ -4683,7 +4771,10 @@ impl Component for MagitRebase {
             } else {
                 match row.action {
                     RebaseAction::Pick => text_style,
-                    RebaseAction::Squash | RebaseAction::Fixup => accent_style,
+                    RebaseAction::Reword
+                    | RebaseAction::Edit
+                    | RebaseAction::Squash
+                    | RebaseAction::Fixup => accent_style,
                     RebaseAction::Drop => drop_style,
                 }
             };
@@ -8997,6 +9088,8 @@ stash@{1}: On feature: experiment
     #[test]
     fn rebase_action_verbs() {
         assert_eq!(RebaseAction::Pick.verb(), "pick");
+        assert_eq!(RebaseAction::Reword.verb(), "reword");
+        assert_eq!(RebaseAction::Edit.verb(), "edit");
         assert_eq!(RebaseAction::Squash.verb(), "squash");
         assert_eq!(RebaseAction::Fixup.verb(), "fixup");
         assert_eq!(RebaseAction::Drop.verb(), "drop");
@@ -9033,21 +9126,25 @@ stash@{1}: On feature: experiment
                 action: RebaseAction::Pick,
                 sha: "aaa1111".into(),
                 subject: "first".into(),
+                message: None,
             },
             RebaseRow {
                 action: RebaseAction::Squash,
                 sha: "bbb2222".into(),
                 subject: "second".into(),
+                message: None,
             },
             RebaseRow {
                 action: RebaseAction::Fixup,
                 sha: "ccc3333".into(),
                 subject: "third".into(),
+                message: None,
             },
             RebaseRow {
                 action: RebaseAction::Drop,
                 sha: "ddd4444".into(),
                 subject: "fourth".into(),
+                message: None,
             },
         ];
         let todo = render_todo(&rows);
@@ -9064,6 +9161,7 @@ stash@{1}: On feature: experiment
             action: RebaseAction::Drop,
             sha: "deadbee".into(),
             subject: "obsolete change".into(),
+            message: None,
         }];
         assert_eq!(render_todo(&rows), "drop deadbee obsolete change\n");
     }
@@ -9081,6 +9179,64 @@ stash@{1}: On feature: experiment
     #[test]
     fn render_todo_empty() {
         assert_eq!(render_todo(&[]), "");
+    }
+
+    #[test]
+    fn reword_and_edit_rewrite_the_message_and_stop_for_amending() {
+        let dir = tempfile::tempdir().unwrap();
+        let git = |args: &[&str]| -> String {
+            let out = Command::new("git")
+                .arg("-C")
+                .arg(dir.path())
+                .args(args)
+                .env("GIT_AUTHOR_NAME", "Ann")
+                .env("GIT_AUTHOR_EMAIL", "ann@example.com")
+                .env("GIT_COMMITTER_NAME", "t")
+                .env("GIT_COMMITTER_EMAIL", "t@example.com")
+                .env("GIT_EDITOR", "true")
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "git {args:?}");
+            String::from_utf8_lossy(&out.stdout).trim_end().to_string()
+        };
+        git(&["init", "-q", "-b", "main"]);
+        git(&["config", "user.name", "t"]);
+        git(&["config", "user.email", "t@example.com"]);
+        for (i, subject) in ["root", "one", "two", "three"].iter().enumerate() {
+            std::fs::write(dir.path().join("f"), "x\n".repeat(i + 1)).unwrap();
+            git(&["add", "f"]);
+            git(&["commit", "-q", "-m", subject, "-m", "body"]);
+        }
+        let base = git(&["rev-parse", "HEAD~3"]);
+        let log = git(&[
+            "log",
+            "--reverse",
+            "--format=%h %s",
+            &format!("{base}..HEAD"),
+        ]);
+        let mut rows = parse_rebase_todo(&log);
+        // Quotes, a backslash and a blank line must reach the commit intact.
+        rows[0].action = RebaseAction::Reword;
+        rows[0].message = Some("it's \"new\" C:\\new %s\n\nbody".into());
+        rows[1].action = RebaseAction::Edit;
+
+        let out = rebase_with_todo(dir.path(), &base, &render_todo(&rows)).unwrap();
+        assert!(out.status.success(), "{out:?}");
+        // Stopped at the edited commit, the reword already applied below it.
+        assert!(detect_rebase(dir.path()).is_some());
+        assert_eq!(git(&["log", "-1", "--format=%s"]), "two");
+        assert_eq!(
+            git(&["log", "-1", "--format=%B", "HEAD~1"]),
+            "it's \"new\" C:\\new %s\n\nbody"
+        );
+        git(&["commit", "-q", "--amend", "-m", "two amended"]);
+        git(&["rebase", "--continue"]);
+        assert!(detect_rebase(dir.path()).is_none());
+        assert_eq!(
+            git(&["log", "--format=%s|%an"]),
+            "three|Ann\ntwo amended|Ann\nit's \"new\" C:\\new %s|Ann\nroot|Ann"
+        );
+        assert_eq!(git(&["show", "HEAD:f"]), "x\nx\nx\nx");
     }
 
     #[test]
