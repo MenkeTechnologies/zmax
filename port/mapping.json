@@ -89488,5 +89488,21 @@
    "typable:magit"
   ],
   "note": "Add Commit to Remote Branch = `:magit` log view (`l`) `B` on a commit: prompts for a remote branch (completing over `git branch -r`), fetches it and cherry-picks the commit onto the fetched tip in git's object store (merge-tree --write-tree with the commit's parent as merge base, commit-tree keeping author and date), touching no local branch, index or working tree; a conflict stops it with git's CONFLICT lines. A `y` to the push prompt then pushes the new commit to the branch, as the IDE opens its Push dialog with the detached commit as source (add_commit_to_remote_branch, ui/magit.rs; behaviour read from git4idea GitAddCommitToRemoteBranchOperation: fetchRemoteBranch, cherryPickCommitsInMemory, showPushDialog). Partial: zmax adds the one selected log commit; the IDE cherry-picks a multi-commit selection, parents first."
+ },
+ {
+  "spec_id": "jetbrains-actions.Git.Drop.Selected.Changes",
+  "status": "partial",
+  "evidence": [
+   "typable:magit"
+  ],
+  "note": "Drop Selected Changes = `:magit` log view (`l`) `K` on a commit: prompts for which of the commit's files to drop (completing over them; refused for none or all, as the IDE disables the action when all changes are selected), rewrites the commit without those files' changes keeping its message, author and date, and replays every later commit of the current branch with a three-way merge-tree (a conflict stops it before anything moves), then switches the index and working tree with read-tree -m -u and moves the branch (drop_changes, ui/magit.rs; behaviour read from git4idea GitDropSelectedChangesOperation: amend when the commit is HEAD, else fixup commit + squash, under GitPreservingProcess). Partial: a local edit to a path the drop changes makes zmax refuse, where the IDE stashes and restores local changes around the rewrite; local edits to other paths are kept."
+ },
+ {
+  "spec_id": "jetbrains-actions.ConvertToMacLineSeparators",
+  "status": "partial",
+  "evidence": [
+   "typable:line-ending"
+  ],
+  "note": "ConvertToMacLineSeparators = zmax `:line-ending cr`, which rewrites every line ending of the buffer to CR. Partial: the `cr` option (and CR as a line break) exists only in builds with the non-default `unicode-lines` cargo feature (zmax-term/Cargo.toml features; set_line_ending in commands/typed.rs); default builds accept only crlf and lf."
  }
 ]
