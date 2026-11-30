@@ -3204,7 +3204,8 @@ impl Component for MagitCommit {
 /// against each parent, `v` shows the selected commit's diff beside the list
 /// (`V` moves it between the bottom and the right), `P` marks with `+` the
 /// commits not cherry-picked to `HEAD`, `X` splits
-/// some of the selected commit's files out into a commit after it, `q`/`Esc` return to the status buffer.
+/// some of the selected commit's files out into a commit after it, `B`
+/// cherry-picks it onto a fetched remote branch and offers to push it, `q`/`Esc` return to the status buffer.
 pub struct MagitLog {
     repo_dir: PathBuf,
     entries: Vec<LogEntry>,
@@ -3455,6 +3456,108 @@ impl MagitLog {
             );
             compositor.push(Box::new(prompt));
         }))
+    }
+
+    /// JetBrains "Add Commit to Remote Branch" (`B`): prompt for a remote
+    /// branch, completing over them, then cherry-pick the selected commit
+    /// onto its fetched tip off the main thread and ask whether to push it
+    /// there, as the IDE opens its Push dialog.
+    fn add_to_remote_prompt(&self) -> Option<Callback> {
+        let sha = self.entries.get(self.selected)?.sha.clone();
+        let repo = self.repo_dir.clone();
+        let branches: Vec<String> =
+            git_output(&repo, &["branch", "-r", "--format=%(refname:short)"])
+                .unwrap_or_default()
+                .lines()
+                .filter(|b| b.contains('/') && !b.ends_with("/HEAD"))
+                .map(String::from)
+                .collect();
+        Some(Box::new(move |compositor: &mut Compositor, _cx| {
+            let choices = branches.clone();
+            let complete = move |_: &zmax_view::Editor, input: &str| {
+                choices
+                    .iter()
+                    .filter(|b| b.starts_with(input))
+                    .map(|b| (0.., b.clone().into()))
+                    .collect()
+            };
+            let prompt = crate::ui::prompt::Prompt::new(
+                format!("add {sha} to remote branch: ").into(),
+                None,
+                complete,
+                move |cx: &mut Context, input: &str, event: crate::ui::PromptEvent| {
+                    if event != crate::ui::PromptEvent::Validate || input.trim().is_empty() {
+                        return;
+                    }
+                    let (sha, repo, target) = (sha.clone(), repo.clone(), input.trim().to_string());
+                    cx.editor.set_status(format!("adding {sha} to {target}…"));
+                    cx.jobs.callback(async move {
+                        let built = tokio::task::spawn_blocking({
+                            let (repo, sha, target) = (repo.clone(), sha.clone(), target.clone());
+                            move || add_commit_to_remote_branch(&repo, &sha, &target)
+                        })
+                        .await
+                        .map_err(|e| anyhow::anyhow!("git task: {e}"))?;
+                        let call: crate::job::Callback = crate::job::Callback::EditorCompositor(
+                            Box::new(move |editor, compositor| match built {
+                                Ok((remote, branch, new)) => compositor.push(Box::new(
+                                    Self::push_confirm_prompt(repo, remote, branch, new),
+                                )),
+                                Err(e) => editor.set_error(e),
+                            }),
+                        );
+                        Ok(call)
+                    });
+                },
+            );
+            compositor.push(Box::new(prompt));
+        }))
+    }
+
+    /// The last step of [`Self::add_to_remote_prompt`]: `y` pushes the new
+    /// commit to the remote branch, anything else leaves it unpushed.
+    fn push_confirm_prompt(
+        repo: PathBuf,
+        remote: String,
+        branch: String,
+        new: String,
+    ) -> crate::ui::prompt::Prompt {
+        let short = new[..new.len().min(10)].to_string();
+        crate::ui::prompt::Prompt::new(
+            format!("push {short} to {remote}/{branch}? (y/n) ").into(),
+            None,
+            crate::ui::completers::none,
+            move |cx: &mut Context, input: &str, event: crate::ui::PromptEvent| {
+                if event != crate::ui::PromptEvent::Validate {
+                    return;
+                }
+                if input.trim() != "y" {
+                    cx.editor.set_status(format!("{short} not pushed"));
+                    return;
+                }
+                let refspec = format!("{new}:refs/heads/{branch}");
+                let (repo, remote, label) =
+                    (repo.clone(), remote.clone(), format!("{remote}/{branch}"));
+                cx.editor.set_status(format!("pushing {short} to {label}…"));
+                cx.jobs.callback(async move {
+                    let pushed = tokio::task::spawn_blocking(move || {
+                        git_env(
+                            &repo,
+                            &["push", &remote, &refspec],
+                            &[("GIT_TERMINAL_PROMPT", "0")],
+                        )
+                    })
+                    .await
+                    .map_err(|e| anyhow::anyhow!("git task: {e}"))?;
+                    let call: crate::job::Callback =
+                        crate::job::Callback::Editor(Box::new(move |editor| match pushed {
+                            Ok(_) => editor.set_status(format!("added to {label}")),
+                            Err(e) => editor.set_error(e),
+                        }));
+                    Ok(call)
+                });
+            },
+        )
     }
 
     /// The second step of [`Self::extract_prompt`]: the new commit's message,
@@ -4051,6 +4154,7 @@ impl Component for MagitLog {
                 return EventResult::Consumed(Some(Self::paths_prompt(current)));
             }
             key!('X') => return EventResult::Consumed(self.extract_prompt()),
+            key!('B') => return EventResult::Consumed(self.add_to_remote_prompt()),
             key!('a') => {
                 self.only_affected = !self.only_affected;
                 self.preview_lines = None;
@@ -4172,7 +4276,7 @@ impl Component for MagitLog {
         };
         let title = title.as_str();
         surface.set_stringn(area.x, area.y, title, area.width as usize, header_style);
-        let hint = "j/k move  Enter/d diff  / go to  s filter  i case  e regex  F paths  a paths only  m merge parents  Tab long  v preview  V preview side  I details  P not picked  p parent  n child  t tags  x refs  L refs left  T author/date  y subject  f files  h history  c vs local  A cherry-pick  R revert  r rebase  X extract files  C-r refresh  q back";
+        let hint = "j/k move  Enter/d diff  / go to  s filter  i case  e regex  F paths  a paths only  m merge parents  Tab long  v preview  V preview side  I details  P not picked  p parent  n child  t tags  x refs  L refs left  T author/date  y subject  f files  h history  c vs local  A cherry-pick  R revert  r rebase  X extract files  B add to remote branch  C-r refresh  q back";
         if (title.len() + hint.len() + 3) < area.width as usize {
             surface.set_stringn(
                 area.x + area.width - hint.len() as u16 - 1,
@@ -5630,6 +5734,97 @@ fn git_env(repo: &Path, args: &[&str], env: &[(&str, &str)]) -> Result<String, S
     }
 }
 
+/// A commit of `tree` on `parent` with `message` and `source`'s author and
+/// date, written without touching any branch, the index or the working tree.
+fn commit_like(
+    repo: &Path,
+    source: &str,
+    tree: &str,
+    parent: Option<&str>,
+    message: &str,
+) -> Result<String, String> {
+    let author = git_env(
+        repo,
+        &["log", "-1", "--format=%an%x00%ae%x00%aI", source],
+        &[],
+    )?;
+    let author: Vec<&str> = author.split('\0').collect();
+    let env = [
+        ("GIT_AUTHOR_NAME", author[0]),
+        ("GIT_AUTHOR_EMAIL", author[1]),
+        ("GIT_AUTHOR_DATE", author[2]),
+    ];
+    let mut args = vec!["commit-tree", tree, "-m", message];
+    if let Some(p) = parent {
+        args.extend(["-p", p]);
+    }
+    git_env(repo, &args, &env)
+}
+
+/// JetBrains "Add Commit to Remote Branch" (`Git.AddCommitToRemoteBranch`),
+/// up to its push: fetch `remote_branch` (`origin/topic`) and cherry-pick
+/// commit `sha` onto the fetched tip in git's object store
+/// (`merge-tree --write-tree`, `commit-tree`), as
+/// `GitAddCommitToRemoteBranchOperation` does, so no branch, index or
+/// working tree is touched. A conflict stops it with git's conflict lines.
+/// Returns the remote, the branch and the new commit to push.
+fn add_commit_to_remote_branch(
+    repo: &Path,
+    sha: &str,
+    remote_branch: &str,
+) -> Result<(String, String, String), String> {
+    let git = |args: &[&str]| git_env(repo, args, &[]);
+    let remotes = git(&["remote"])?;
+    let (remote, branch) = remotes
+        .lines()
+        .find_map(|r| {
+            let branch = remote_branch.strip_prefix(r)?.strip_prefix('/')?;
+            Some((r.to_string(), branch.to_string()))
+        })
+        .ok_or_else(|| format!("{remote_branch} is not a branch of a remote"))?;
+    let commit = git(&["rev-parse", &format!("{sha}^{{commit}}")])?;
+    let line = git(&["rev-list", "--parents", "-n", "1", &commit])?;
+    let parents: Vec<&str> = line.split_whitespace().skip(1).collect();
+    let [parent] = parents[..] else {
+        return Err(format!("{sha} is a merge or root commit"));
+    };
+    git_env(
+        repo,
+        &["fetch", &remote, &branch],
+        &[("GIT_TERMINAL_PROMPT", "0")],
+    )?;
+    let tip = git(&["rev-parse", &format!("refs/remotes/{remote}/{branch}")])?;
+    // merge-tree prints the tree, then on a conflict (exit 1) its messages,
+    // all on stdout.
+    let merge_base = format!("--merge-base={parent}");
+    let args = ["merge-tree", "--write-tree", &merge_base, &tip, &commit];
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(repo)
+        .args(args)
+        .output()
+        .map_err(|e| e.to_string())?;
+    crate::git_console::record(repo, &args, out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    if !out.status.success() {
+        let conflicts: Vec<&str> = stdout
+            .lines()
+            .filter(|l| l.starts_with("CONFLICT"))
+            .collect();
+        return Err(format!(
+            "{sha} conflicts with {remote_branch}: {}",
+            conflicts.join("; ")
+        ));
+    }
+    let tree = stdout.lines().next().unwrap_or_default().to_string();
+    if git(&["rev-parse", &format!("{tip}^{{tree}}")])? == tree {
+        return Err(format!("{remote_branch} already has the changes of {sha}"));
+    }
+    let message = git(&["log", "-1", "--format=%B", &commit])?;
+    let new = commit_like(repo, &commit, &tree, Some(&tip), &message)?;
+    Ok((remote, branch, new))
+}
+
 /// The files commit `sha` changes, against its parent (all of them for a
 /// root commit).
 fn commit_files(repo: &Path, sha: &str) -> Vec<String> {
@@ -5722,20 +5917,8 @@ fn extract_changes(
     let _ = std::fs::remove_file(&index);
     let kept_tree = kept_tree?;
 
-    // A commit of `tree` on `parent` with `source`'s author and date.
     let commit_as = |source: &str, tree: &str, parent: Option<&str>, message: &str| {
-        let author = git(&["log", "-1", "--format=%an%x00%ae%x00%aI", source])?;
-        let author: Vec<&str> = author.split('\0').collect();
-        let env = [
-            ("GIT_AUTHOR_NAME", author[0]),
-            ("GIT_AUTHOR_EMAIL", author[1]),
-            ("GIT_AUTHOR_DATE", author[2]),
-        ];
-        let mut args = vec!["commit-tree", tree, "-m", message];
-        if let Some(p) = parent {
-            args.extend(["-p", p]);
-        }
-        git_env(repo, &args, &env)
+        commit_like(repo, source, tree, parent, message)
     };
     let tree_of = |c: &str| git(&["rev-parse", &format!("{c}^{{tree}}")]);
     let message_of = |c: &str| git(&["log", "-1", "--format=%B", c]);
@@ -7804,6 +7987,96 @@ mod tests {
         assert_eq!(git(&["rev-parse", "HEAD^{tree}"]), tip_tree);
         assert_eq!(git(&["status", "--porcelain"]), "");
         assert!(!dir.path().join(".git/zmax-extract-index").exists());
+    }
+
+    #[test]
+    fn add_to_remote_branch_cherry_picks_onto_the_fetched_tip_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let (remote, work) = (dir.path().join("remote.git"), dir.path().join("work"));
+        let git = |cwd: &Path, args: &[&str]| -> String {
+            let out = Command::new("git")
+                .arg("-C")
+                .arg(cwd)
+                .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+                .args(args)
+                .env("GIT_AUTHOR_NAME", "Ann")
+                .env("GIT_AUTHOR_EMAIL", "ann@example.com")
+                .env("GIT_AUTHOR_DATE", "2020-01-02T03:04:05+0000")
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "git {args:?}");
+            String::from_utf8_lossy(&out.stdout).trim_end().to_string()
+        };
+        let write = |name: &str, text: &str| std::fs::write(work.join(name), text).unwrap();
+        git(
+            dir.path(),
+            &["init", "-q", "--bare", "-b", "main", "remote.git"],
+        );
+        git(dir.path(), &["init", "-q", "-b", "main", "work"]);
+        git(&work, &["config", "user.name", "t"]);
+        git(&work, &["config", "user.email", "t@example.com"]);
+        git(
+            &work,
+            &["remote", "add", "origin", remote.to_str().unwrap()],
+        );
+        write("f", "1\n2\n3\n");
+        git(&work, &["add", "f"]);
+        git(&work, &["commit", "-q", "-m", "base"]);
+        git(&work, &["checkout", "-q", "-b", "topic"]);
+        write("f", "B\n2\n3\n");
+        git(&work, &["commit", "-q", "-am", "topic work"]);
+        let topic_commit = git(&work, &["rev-parse", "--short", "HEAD"]);
+        git(&work, &["push", "-q", "origin", "topic"]);
+        git(&work, &["checkout", "-q", "main"]);
+        write("f", "1\n2\nfix\n");
+        git(&work, &["commit", "-q", "-am", "fix three"]);
+        let fix = git(&work, &["rev-parse", "--short", "HEAD"]);
+        write("f", "A\n2\nfix\n");
+        git(&work, &["commit", "-q", "-am", "clash"]);
+        let clash = git(&work, &["rev-parse", "--short", "HEAD"]);
+        // Someone else moves topic on; only a fetch sees it.
+        let other = dir.path().join("other");
+        let url = remote.to_str().unwrap();
+        git(dir.path(), &["clone", "-q", "-b", "topic", url, "other"]);
+        std::fs::write(other.join("r"), "theirs\n").unwrap();
+        git(&other, &["add", "r"]);
+        git(&other, &["commit", "-q", "-m", "remote side"]);
+        git(&other, &["push", "-q", "origin", "topic"]);
+        let head = git(&work, &["rev-parse", "HEAD"]);
+        let topic_tip = git(&remote, &["rev-parse", "topic"]);
+
+        let (remote_name, branch, new) =
+            add_commit_to_remote_branch(&work, &fix, "origin/topic").unwrap();
+        assert_eq!((remote_name.as_str(), branch.as_str()), ("origin", "topic"));
+        assert_eq!(git(&work, &["rev-parse", &format!("{new}^")]), topic_tip);
+        assert_eq!(git(&work, &["show", &format!("{new}:f")]), "B\n2\nfix");
+        assert_eq!(git(&work, &["show", &format!("{new}:r")]), "theirs");
+        assert_eq!(
+            git(&work, &["log", "-1", "--format=%s|%an|%at", &new]),
+            "fix three|Ann|1577934245"
+        );
+        // Nothing moved: not the branch, the remote, the index or the files.
+        assert_eq!(git(&work, &["rev-parse", "HEAD"]), head);
+        assert_eq!(git(&remote, &["rev-parse", "topic"]), topic_tip);
+        assert_eq!(git(&work, &["status", "--porcelain"]), "");
+        // The push the confirmation runs is a fast-forward of the branch.
+        git(
+            &work,
+            &["push", "-q", "origin", &format!("{new}:refs/heads/topic")],
+        );
+        assert_eq!(git(&remote, &["rev-parse", "topic"]), new);
+
+        let conflict = add_commit_to_remote_branch(&work, &clash, "origin/topic").unwrap_err();
+        assert!(conflict.contains("CONFLICT (content)"), "{conflict}");
+        let again = add_commit_to_remote_branch(&work, &topic_commit, "origin/topic");
+        assert!(again
+            .unwrap_err()
+            .ends_with(&format!("already has the changes of {topic_commit}")));
+        let stray = add_commit_to_remote_branch(&work, &fix, "upstream/topic");
+        assert_eq!(
+            stray.unwrap_err(),
+            "upstream/topic is not a branch of a remote"
+        );
     }
 
     #[test]

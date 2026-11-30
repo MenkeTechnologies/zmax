@@ -89480,5 +89480,13 @@
    "typable:magit"
   ],
   "note": "Extract Selected Changes to Separate Commit = `:magit` log view (`l`) `X` on a commit: prompts for which of its changed files to extract (completing over them) and for the new commit's message, then splits those files' changes into a commit placed right after the original (extract_changes, ui/magit.rs). As the IDE's in-memory rebase, it works in git's object store (commit-tree on a private GIT_INDEX_FILE, update-ref): later commits keep their trees, so HEAD's tree, the index and the working tree do not move; authors and dates are kept. Refuses merges, a detached HEAD, commits not on the current branch, and extracting none or all of the files (help: edit-project-history.html 'Extract selected changes')."
+ },
+ {
+  "spec_id": "jetbrains-actions.Git.AddCommitToRemoteBranch",
+  "status": "partial",
+  "evidence": [
+   "typable:magit"
+  ],
+  "note": "Add Commit to Remote Branch = `:magit` log view (`l`) `B` on a commit: prompts for a remote branch (completing over `git branch -r`), fetches it and cherry-picks the commit onto the fetched tip in git's object store (merge-tree --write-tree with the commit's parent as merge base, commit-tree keeping author and date), touching no local branch, index or working tree; a conflict stops it with git's CONFLICT lines. A `y` to the push prompt then pushes the new commit to the branch, as the IDE opens its Push dialog with the detached commit as source (add_commit_to_remote_branch, ui/magit.rs; behaviour read from git4idea GitAddCommitToRemoteBranchOperation: fetchRemoteBranch, cherryPickCommitsInMemory, showPushDialog). Partial: zmax adds the one selected log commit; the IDE cherry-picks a multi-commit selection, parents first."
  }
 ]
