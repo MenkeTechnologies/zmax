@@ -9538,6 +9538,24 @@ fn theme_prev(cx: &mut compositor::Context, _args: Args, event: PromptEvent) -> 
     cycle_theme(cx, -1)
 }
 
+/// JetBrains "Save Configuration" (`SaveTemporaryRunConfiguration`): make the
+/// active temporary run configuration, made by running a file, permanent.
+fn run_config_save(
+    cx: &mut compositor::Context,
+    _args: Args,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+    let mut data = crate::run_config::load();
+    let name = data.make_stable().map_err(|e| anyhow!(e))?;
+    crate::run_config::save(&data);
+    cx.editor
+        .set_status(format!("saved run configuration '{name}'"));
+    Ok(())
+}
+
 fn run_command(cx: &mut compositor::Context, args: Args, event: PromptEvent) -> anyhow::Result<()> {
     if event != PromptEvent::Validate {
         return Ok(());
@@ -62867,6 +62885,17 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
         completer: CommandCompleter::none(),
         signature: Signature {
             positionals: (0, None),
+            ..Signature::DEFAULT
+        },
+    },
+    TypableCommand {
+        name: "run-config-save",
+        aliases: &[],
+        doc: "Make the active temporary run configuration, made by running a file, permanent (JetBrains Save Configuration).",
+        fun: run_config_save,
+        completer: CommandCompleter::none(),
+        signature: Signature {
+            positionals: (0, Some(0)),
             ..Signature::DEFAULT
         },
     },

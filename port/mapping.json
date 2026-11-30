@@ -89504,5 +89504,13 @@
    "typable:line-ending"
   ],
   "note": "ConvertToMacLineSeparators = zmax `:line-ending cr`, which rewrites every line ending of the buffer to CR. Partial: the `cr` option (and CR as a line break) exists only in builds with the non-default `unicode-lines` cargo feature (zmax-term/Cargo.toml features; set_line_ending in commands/typed.rs); default builds accept only crlf and lf."
+ },
+ {
+  "spec_id": "jetbrains-actions.SaveTemporaryRunConfiguration",
+  "status": "ported",
+  "evidence": [
+   "typable:run-config-save"
+  ],
+  "note": "SaveTemporaryRunConfiguration (Save Configuration) = zmax `:run-config-save`: makes the active run configuration permanent when it is temporary, and refuses otherwise, as the IDE enables the action only for a temporary one (RunConfigs::make_stable, run_config.rs). Running a file from the editor makes a temporary configuration; only the 5 most recently run temporaries are kept, the least recently run removed past that (RunConfigs::upsert; behaviour read from IntelliJ RunManagerImpl refreshUsagesList / trimUsageListToLimit / checkRecentsLimit / makeStable, limit = advanced setting temporary.configurations.limit, default 5). The Run Configurations manager marks temporary ones."
  }
 ]

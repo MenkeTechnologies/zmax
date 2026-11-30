@@ -913,6 +913,7 @@
 | `:theme-next` | Switch to the next theme (alphabetical). |
 | `:theme-prev` | Switch to the previous theme (alphabetical). |
 | `:run`, `:r!` | Run a command in the IDE Run tool window (defaults to `cargo run`). |
+| `:run-config-save` | Make the active temporary run configuration, made by running a file, permanent (JetBrains Save Configuration). |
 | `:search-project`, `:rg` | Search the project (ripgrep) and show jumpable results in the Run console. |
 | `:grep`, `:gr` | Run 'grepprg', put the matches in the quickfix list and jump to the first (vim :grep). |
 | `:grep!` | Like :grep, but do not jump to the first match. |

@@ -480,10 +480,14 @@ impl Component for RunConfigPanel {
                 } else {
                     c.name.as_str()
                 };
-                ListItem::new(Line::from(vec![
+                let mut spans = vec![
                     Span::styled(marker, key),
                     Span::styled(name.to_string(), text),
-                ]))
+                ];
+                if c.temporary {
+                    spans.push(Span::styled(" (temporary)", dim));
+                }
+                ListItem::new(Line::from(spans))
             })
             .collect();
         for i in 0..self.data.configs.len() {

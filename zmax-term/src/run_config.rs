@@ -30,6 +30,10 @@ pub struct RunConfig {
     /// The run target (`run_targets`) the command executes on; empty runs it
     /// here (JetBrains "Run on").
     pub target: String,
+    /// Made by running a file rather than saved (a JetBrains temporary
+    /// configuration): only the [`TEMPORARY_LIMIT`] most recently run ones
+    /// are kept, until "Save Configuration" makes it permanent.
+    pub temporary: bool,
 }
 
 /// A build-tool task run before a configuration.
@@ -100,7 +104,13 @@ pub struct RunConfigs {
     /// Configuration types removed from the Services view (JetBrains "Remove
     /// Type"): the programs their commands run.
     pub removed_types: Vec<String>,
+    /// The names of the temporary configurations, most recently run first.
+    pub recent_temporaries: Vec<String>,
 }
+
+/// How many temporary configurations are kept: the default of JetBrains'
+/// `temporary.configurations.limit` advanced setting.
+pub const TEMPORARY_LIMIT: usize = 5;
 
 /// URL-safe base64 (no padding), dependency-free — for encoding a workspace path
 /// into a single filesystem-safe directory component.
@@ -223,6 +233,70 @@ impl RunConfigs {
         }
         Some(removed)
     }
+
+    /// Create (or update) the configuration `name`, make it the active one and
+    /// return it. A new one is temporary; running a temporary one moves it to
+    /// the front of the recently run temporaries, and those past
+    /// [`TEMPORARY_LIMIT`] are removed (JetBrains `refreshUsagesList`,
+    /// `trimUsageListToLimit`, `checkRecentsLimit`).
+    pub fn upsert(&mut self, name: String, command: String, dir: String) -> RunConfig {
+        if let Some(i) = self.configs.iter().position(|c| c.name == name) {
+            self.configs[i].command = command;
+            self.configs[i].dir = dir;
+            self.active = i;
+        } else {
+            self.configs.push(RunConfig {
+                name: name.clone(),
+                command,
+                dir,
+                temporary: true,
+                ..Default::default()
+            });
+            self.active = self.configs.len() - 1;
+        }
+        if self.configs[self.active].temporary {
+            // Names a rename or a removal left behind go; a temporary made some
+            // other way (a copy, a rename) counts as the least recently run.
+            let configs = &self.configs;
+            self.recent_temporaries
+                .retain(|n| *n != name && configs.iter().any(|c| c.temporary && c.name == *n));
+            for c in configs {
+                if c.temporary && c.name != name && !self.recent_temporaries.contains(&c.name) {
+                    self.recent_temporaries.push(c.name.clone());
+                }
+            }
+            self.recent_temporaries.insert(0, name.clone());
+            self.recent_temporaries.truncate(TEMPORARY_LIMIT);
+            while let Some(i) = self
+                .configs
+                .iter()
+                .position(|c| c.temporary && !self.recent_temporaries.contains(&c.name))
+            {
+                self.remove(i);
+            }
+        }
+        self.configs[self.active].clone()
+    }
+
+    /// JetBrains "Save Configuration" (`SaveTemporaryRunConfiguration`,
+    /// `RunManager.makeStable`): make the active temporary configuration
+    /// permanent. Returns its name, or why it cannot.
+    pub fn make_stable(&mut self) -> Result<String, String> {
+        let config = self
+            .configs
+            .get_mut(self.active)
+            .ok_or("no run configurations")?;
+        if !config.temporary {
+            return Err(format!(
+                "run configuration '{}' is not temporary",
+                config.name
+            ));
+        }
+        config.temporary = false;
+        let name = config.name.clone();
+        self.recent_temporaries.retain(|n| *n != name);
+        Ok(name)
+    }
 }
 
 /// The currently-selected config, if the list is non-empty.
@@ -231,26 +305,12 @@ pub fn active() -> Option<RunConfig> {
     data.configs.get(data.active).cloned()
 }
 
-/// Create (or update) a run configuration by `name`, make it the active config,
-/// persist, and return it. The JetBrains "right-click → Run" flow: running a
-/// file materializes a reusable configuration rather than a one-shot command.
+/// [`RunConfigs::upsert`] on the stored configurations, saved. The JetBrains
+/// "right-click → Run" flow: running a file materializes a temporary
+/// configuration rather than a one-shot command.
 pub fn upsert_active(name: String, command: String, dir: String) -> RunConfig {
     let mut data = load();
-    if let Some(i) = data.configs.iter().position(|c| c.name == name) {
-        data.configs[i].command = command;
-        data.configs[i].dir = dir;
-        data.active = i;
-    } else {
-        data.configs.push(RunConfig {
-            name,
-            command,
-            dir,
-            env: String::new(),
-            ..Default::default()
-        });
-        data.active = data.configs.len() - 1;
-    }
-    let cfg = data.configs[data.active].clone();
+    let cfg = data.upsert(name, command, dir);
     save(&data);
     cfg
 }
@@ -317,6 +377,64 @@ mod tests {
             "the removed active one falls back to its neighbour"
         );
         assert!(data.remove(5).is_none());
+    }
+
+    #[test]
+    fn run_files_are_temporary_and_only_the_most_recently_run_are_kept() {
+        let mut data = super::RunConfigs::default();
+        let names = |data: &super::RunConfigs| -> Vec<String> {
+            data.configs.iter().map(|c| c.name.clone()).collect()
+        };
+        let run = |data: &mut super::RunConfigs, name: &str| {
+            data.upsert(name.into(), format!("run {name}"), String::new())
+        };
+        data.configs.push(super::RunConfig {
+            name: "saved".into(),
+            ..Default::default()
+        });
+        assert!(run(&mut data, "a").temporary);
+        assert!(data.make_stable().is_ok());
+        assert!(!data.configs[data.active].temporary);
+        assert!(data.recent_temporaries.is_empty());
+        assert!(data.make_stable().unwrap_err().contains("not temporary"));
+        for name in ["b", "c", "d", "e", "f"] {
+            run(&mut data, name);
+        }
+        // Running b again makes c the least recently run of six temporaries.
+        run(&mut data, "b");
+        run(&mut data, "g");
+        assert_eq!(names(&data), ["saved", "a", "b", "d", "e", "f", "g"]);
+        assert_eq!(data.recent_temporaries, ["g", "b", "f", "e", "d"]);
+        assert_eq!(data.configs[data.active].name, "g");
+        assert_eq!(data.configs[data.active].command, "run g");
+
+        // A copy of a temporary counts as the least recently run, and a
+        // removed one stops taking a place.
+        let copy = super::RunConfig {
+            name: "f copy".into(),
+            ..data.configs[5].clone()
+        };
+        data.configs.push(copy);
+        let d = data.configs.iter().position(|c| c.name == "d").unwrap();
+        data.remove(d);
+        run(&mut data, "h");
+        assert_eq!(data.recent_temporaries, ["h", "g", "b", "f", "e"]);
+        assert_eq!(names(&data), ["saved", "a", "b", "e", "f", "g", "h"]);
+        assert_eq!(data.configs[data.active].name, "h");
+
+        // Under the limit a copy is kept, behind the ones run since.
+        let copy = super::RunConfig {
+            name: "h copy".into(),
+            ..data.configs[6].clone()
+        };
+        data.configs.push(copy);
+        for gone in ["b", "e"] {
+            let i = data.configs.iter().position(|c| c.name == gone).unwrap();
+            data.remove(i);
+        }
+        run(&mut data, "g");
+        assert_eq!(data.recent_temporaries, ["g", "h", "f", "h copy"]);
+        assert_eq!(names(&data), ["saved", "a", "f", "g", "h", "h copy"]);
     }
 
     #[test]
