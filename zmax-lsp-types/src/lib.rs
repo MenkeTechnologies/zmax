@@ -85,9 +85,9 @@ macro_rules! lsp_enum {
             }
         }
 
-        impl std::convert::TryFrom<&str> for $typ {
-            type Error = &'static str;
-            fn try_from(value: &str) -> Result<Self, Self::Error> {
+        impl std::str::FromStr for $typ {
+            type Err = &'static str;
+            fn from_str(value: &str) -> Result<Self, Self::Err> {
                 match () {
                     $(
                         _ if {
@@ -98,6 +98,13 @@ macro_rules! lsp_enum {
                     )*
                     _ => Err("unknown enum variant"),
                 }
+            }
+        }
+
+        impl std::convert::TryFrom<&str> for $typ {
+            type Error = &'static str;
+            fn try_from(value: &str) -> Result<Self, Self::Error> {
+                value.parse()
             }
         }
 
